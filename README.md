@@ -107,3 +107,11 @@ No public host or deployment URL has been configured. Container build verificati
 requires a running Docker engine. Fan authentication, submission endpoints, AI
 chat moderation and the complete Ask interface remain unfinished. These are
 required before the full specification can be considered complete.
+
+### Moderation follow-up
+
+`server/src/ai/moderation.js` adds an optional Gemini content classifier and a
+chat submission helper that publishes accepted messages. Without a key or
+when the provider fails, the local word list remains active. The helper still
+needs a connected fan submission route. `tests/moderation.test.js` checks
+blocking, fallback and publication with a simulated classifier.

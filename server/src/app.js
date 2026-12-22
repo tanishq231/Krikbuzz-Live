@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { matchCard } from './simulator/simulator.js';
+import { scorecardFor } from './scoring/scorecard.js';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -25,6 +26,14 @@ export function createApp(store) {
     }
     if (request.method === 'GET' && url.pathname === '/api/health') return send(200, { status: 'ok' });
     if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: [matchCard(store)] });
+    const scorecard = /^\/api\/matches\/([^/]+)\/scorecard$/.exec(url.pathname);
+    if (request.method === 'GET' && scorecard) {
+      const raw = url.searchParams.get('round');
+      if (raw !== null && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < 1))
+        return send(400, { error: 'Invalid round' });
+      const card = scorecardFor(store, scorecard[1], raw === null ? undefined : Number(raw));
+      return card ? send(200, card) : send(404, { error: 'Unknown match or round' });
+    }
     const ranks = /^\/api\/matches\/([^/]+)\/leaderboard$/.exec(url.pathname);
     if (request.method === 'GET' && ranks) {
       if (!store.state(ranks[1])) return send(404, { error: 'Unknown match' });

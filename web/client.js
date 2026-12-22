@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 let match = null, balls = [], lastSeq = 0, socket, retry = 0, timer;
+let selectedRound = null, cardRequest = 0;
 let teams = ['India', 'Pakistan'];
 const flags = ['🇮🇳', '🇵🇰'];
 function renderLineups() {
@@ -94,9 +95,67 @@ function accept(b) {
   }
   if (b.type === 'leaderboard') { if (!$('ranks').hidden) loadRanks(); return; }
   if (b.type !== 'ball' || b.seq <= lastSeq) return;
+  const changedRound = match?.round !== b.round;
   balls.push(b); lastSeq = b.seq;
   match = { ...match, round: b.round, innings: b.innings, score: b.score, legalBalls: b.legalBalls, runRate: b.runRate };
   render(); save();
+  if (changedRound) { selectedRound = null; $('result-line').hidden = true; }
+  if (!$('scorecard').hidden || b.inningsEnded || changedRound || b.innings === 2 && b.legalBalls === 1)
+    loadScorecard();
+}
+
+async function loadScorecard() {
+  const request = ++cardRequest;
+  try {
+    const query = selectedRound ? `?round=${selectedRound}` : '';
+    const res = await fetch('/api/matches/demo/scorecard' + query);
+    if (!res.ok) throw Error();
+    const card = await res.json();
+    if (request !== cardRequest) return;
+    const current = selectedRound === null || card.round === match?.round;
+    if (current) {
+      const first = card.innings[0], second = card.innings[1];
+      const lines = card.innings.map(i => `${i.team} ${i.score.runs}/${i.score.wickets}${i.complete ? ' (finished)' : ''}`);
+      const result = card.result || (first?.complete ? `Target ${card.target}` : '');
+      text('result-line', [...lines, result].filter(Boolean).join(' · '));
+      $('result-line').hidden = !lines.length;
+    }
+    if ($('scorecard').hidden) return;
+    $('round-select').replaceChildren(...card.rounds.map(round => {
+      const option = node('option', '', `Round ${round}`);
+      option.value = round;
+      option.selected = round === card.round;
+      return option;
+    }));
+    const content = $('scorecard-content');
+    content.replaceChildren();
+    if (card.result) content.append(node('p', 'result-highlight', card.result));
+    if (!card.innings.length) content.append(node('p', 'empty', 'No deliveries recorded in this round yet.'));
+    for (const innings of card.innings) {
+      const section = node('section', 'innings-card');
+      section.append(node('h3', '', `${innings.team} · ${innings.score.runs}/${innings.score.wickets}`),
+        node('p', 'empty', `Innings ${innings.innings} · ${Math.floor(innings.legal / 6)}.${innings.legal % 6} overs · ${innings.extras} extras · ${innings.complete ? 'Finished' : 'In progress'}`));
+      const tables = [
+        ['Batting', ['Batter', 'R', 'B', '4s', '6s', 'SR'], innings.batting.map(b => [b.name + (b.out ? ' (out)' : '*'), b.runs, b.balls, b.fours, b.sixes, b.strikeRate])],
+        ['Bowling', ['Bowler', 'O', 'R', 'W', 'Econ'], innings.bowling.map(b => [b.name, b.overs, b.runs, b.wickets, b.economy])]
+      ];
+      for (const [title, headings, rows] of tables) {
+        section.append(node('h4', '', title));
+        const wrap = node('div', 'table-wrap'), table = node('table', 'stats-table');
+        const head = table.createTHead().insertRow();
+        headings.forEach(h => { const th = node('th', '', h); th.scope = 'col'; head.append(th); });
+        const body = table.createTBody();
+        rows.forEach(values => {
+          const row = body.insertRow();
+          values.forEach(value => { row.insertCell().textContent = value; });
+        });
+        wrap.append(table); section.append(wrap);
+      }
+      content.append(section);
+    }
+  } catch {
+    if (request === cardRequest && !$('scorecard').hidden) text('scorecard-content', 'Scorecard unavailable. Please try again.');
+  }
 }
 function connect() {
   clearTimeout(timer);
@@ -129,7 +188,9 @@ $('tabs').addEventListener('click', e => {
     $(b.dataset.tab).hidden = b !== button;
   }
   if (button.dataset.tab === 'ranks') loadRanks();
+  if (button.dataset.tab === 'scorecard') loadScorecard();
 });
+$('round-select').addEventListener('change', e => { selectedRound = Number(e.target.value); loadScorecard(); });
 $('language').addEventListener('change', render);
 async function start() {
   try {
@@ -144,7 +205,7 @@ async function start() {
     lastSeq = balls.at(-1)?.seq || 0;
     const last = balls.at(-1);
     if (last && last.round >= match.round) match = { ...match, round: last.round, innings: last.innings, score: last.score, legalBalls: last.legalBalls, runRate: last.runRate };
-    render(); save(); connect();
+    render(); save(); connect(); loadScorecard();
   } catch {
     try {
       const cached = JSON.parse(localStorage.getItem('krikbuzz-snapshot'));

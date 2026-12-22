@@ -24,9 +24,10 @@
       <div class="score-main"><div><p class="small-label">BATTING</p><h2 id="team">Loading match…</h2></div><div class="score" id="score" aria-live="polite">—</div></div>
       <div class="score-stats"><div><span>OVERS</span><strong id="overs">—</strong></div><div><span>RUN RATE</span><strong id="rate">—</strong></div><div><span>INNINGS</span><strong id="innings">—</strong></div></div>
       <p class="opponent" id="opponent">Fetching match details</p>
+      <p class="opponent" id="result-line" hidden></p>
     </section>
     <nav class="tabs" aria-label="Match sections" id="tabs">
-      <button data-tab="live" aria-current="page">Live</button><button data-tab="predict">Predict</button><button data-tab="ranks">Ranks</button><button data-tab="chat">Chat</button><button data-tab="ask">Ask</button>
+      <button data-tab="live" aria-current="page">Live</button><button data-tab="scorecard">Scorecard</button><button data-tab="predict">Predict</button><button data-tab="ranks">Ranks</button><button data-tab="chat">Chat</button><button data-tab="ask">Ask</button>
     </nav>
     <section id="live" class="panel">
       <div class="live-grid">
@@ -45,6 +46,11 @@
           <div id="lineups" class="lineups"><p class="empty">Loading lineups…</p></div>
         </article>
       </div>
+    </section>
+    <section id="scorecard" class="panel card" hidden>
+      <p class="eyebrow">MATCH RECORD</p><h2>Scorecard</h2>
+      <label for="round-select">Match round</label> <select id="round-select"></select>
+      <div id="scorecard-content" role="status">Loading scorecard…</div>
     </section>
     <section id="predict" class="panel card" hidden><p class="eyebrow">FAN PREDICTIONS</p><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets"><button disabled>0–5 runs</button><button disabled>6–10 runs</button><button disabled>11+ runs</button></div><p class="empty">Fan submissions are not connected yet.</p></section>
     <section id="ranks" class="panel card" hidden><p class="eyebrow">FAN POINTS</p><h2>Leaderboard</h2><div id="rank-list" role="status">Loading ranks…</div></section>
