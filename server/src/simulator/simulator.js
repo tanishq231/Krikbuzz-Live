@@ -4,7 +4,8 @@ import { teams } from '../scoring/cricket.js';
 export function matchCard(store) {
   const state = store.state();
   const last = store.balls('demo').at(-1);
-  return { id: 'demo', teamA: teams[0].name, teamB: teams[1].name, status: 'live', ...state,
+  return { id: 'demo', teamA: teams[0].name, teamB: teams[1].name,
+    rosters: teams.map(team => team.players), status: 'live', ...state,
     seq: last?.seq ?? 0, runRate: state.legal ? Number((state.runs * 6 / state.legal).toFixed(2)) : 0 };
 }
 

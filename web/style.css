@@ -1,0 +1,124 @@
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#172c24;background:#f2f5f1;font-synthesis:none;--green:#0b6b3a;--muted:#52675b;--line:#dce5dc}
+*{box-sizing:border-box}body{margin:0}button,select{font:inherit}button,select,a{touch-action:manipulation}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e2a522;outline-offset:3px}
+.masthead{background:#fff;border-bottom:1px solid var(--line)}.header-inner{max-width:1120px;margin:auto;display:flex;align-items:center;gap:16px;padding:12px 20px;min-height:68px}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#143626;font-size:21px;font-weight:800;letter-spacing:-1px}.brand b{color:var(--green)}.mark{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:var(--green);color:white;font-size:25px;font-style:italic}.header-caption{display:none;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.5px;border-left:1px solid var(--line);padding-left:16px}.connection{margin-left:auto;font-size:12px;color:var(--muted);font-weight:650;white-space:nowrap}.connection i,.live-pill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7d8b80;margin-right:4px}.connection.online i{background:#16854c}
+.shell{max-width:1120px;margin:auto;padding:24px 16px 24px}.intro{display:flex;align-items:end;justify-content:space-between;margin-bottom:18px;gap:10px}.eyebrow,.small-label{font-size:10px;letter-spacing:1.5px;font-weight:800;color:var(--green);margin:0 0 5px}.intro h1{font-size:clamp(28px,5vw,40px);letter-spacing:-1.8px;line-height:1.1;margin:0}.format{color:var(--muted);font-size:12px;white-space:nowrap}.scoreboard{background:radial-gradient(ellipse at 95% 0%,#237448 0%,transparent 52%),linear-gradient(120deg,#103e2c,#145537);color:#fff;border-radius:22px;padding:20px;overflow:hidden;box-shadow:0 8px 24px #163e2920}.score-top,.score-main,.score-stats,.card-head,.over-strip,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}.score-top{font-size:12px;color:#d5eadb}.live-pill{background:#e6f5db;color:#164d2d;font-size:11px;font-weight:850;letter-spacing:1px;padding:6px 10px;border-radius:20px}.live-pill i{background:#238247}.score-main{margin:22px 0 20px;align-items:end}.small-label{color:#b9dcc5}.score-main h2{font-size:clamp(20px,4vw,32px);letter-spacing:-1px;margin:0;line-height:1.15}.score{font-size:clamp(38px,8vw,66px);font-weight:800;line-height:1;letter-spacing:-3px;white-space:nowrap}.score-stats{border-top:1px solid #ffffff35;border-bottom:1px solid #ffffff35;padding:13px 0;justify-content:start;gap:0}.score-stats div{flex:1;padding-left:12px;border-left:1px solid #ffffff30}.score-stats div:first-child{padding-left:0;border:0}.score-stats span{display:block;font-size:10px;letter-spacing:1px;color:#c2dfca;font-weight:700}.score-stats strong{font-size:19px}.opponent{font-size:13px;color:#d5eadb;margin:13px 0 0}
+.tabs{display:flex;gap:4px;margin:20px 0 16px;border-bottom:1px solid var(--line)}.tabs button{flex:1;border:0;background:transparent;color:var(--muted);min-height:46px;font-size:14px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer}.tabs button[aria-current]{color:var(--green);border-bottom-color:var(--green)}.live-grid{display:grid;gap:16px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 3px 12px #163e2908}.card h2{font-size:23px;letter-spacing:-.8px;margin:0}.card-head select{min-height:44px;border:1px solid var(--line);background:white;border-radius:10px;color:var(--muted);padding:0 8px}.over-strip{background:#f1f6ef;border-radius:12px;padding:10px 12px;margin:16px 0 6px;flex-wrap:wrap;font-size:13px;font-weight:700}.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{display:grid;place-items:center;min-width:27px;height:27px;border-radius:50%;background:#e6ebe5;font-size:12px;font-weight:800}.chip.boundary{background:#0b6b3a;color:white}.chip.wicket{background:#a52d36;color:white}.chip.extra{background:#fbe6b8;color:#724200}
+.delivery{display:grid;grid-template-columns:48px 1fr 30px;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #e9eee8}.delivery:last-child{border:0}.delivery .when{color:var(--muted);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}.delivery p{margin:0;font-size:14px;line-height:1.4}.delivery small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.empty,.notice{color:var(--muted);font-size:14px;line-height:1.5}.notice{background:#fff3d5;padding:10px 14px;border-radius:10px}.graph{min-height:150px;display:flex;align-items:end;gap:6px;padding:14px 0 0;border-bottom:1px solid var(--line)}.bar-col{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--muted)}.bar{background:#409765;border-radius:5px 5px 0 0;position:relative;min-height:2px;margin:0 auto 4px;max-width:32px}.bar.wicket:after{content:"";position:absolute;top:3px;left:50%;width:7px;height:7px;border-radius:50%;background:#a52d36;transform:translateX(-50%)}.legend{justify-content:start;font-size:12px;color:var(--muted);margin-top:12px}.legend i{display:inline-block;width:9px;height:9px;background:#409765;border-radius:2px}.legend span+span i{background:#a52d36;border-radius:50%}.buckets{display:flex;gap:8px;flex-wrap:wrap}.buckets button{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px}.rank-row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0}footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}[hidden]{display:none!important}
+@media(min-width:700px){.header-caption{display:block}.shell{padding:32px 24px}.scoreboard{padding:28px 32px}.live-grid{grid-template-columns:1.6fr 1fr;align-items:start}.card{padding:24px}.tabs{justify-content:start}.tabs button{flex:0 0 100px}.graph-card{position:sticky;top:12px}}
+@media(max-width:380px){.score-main{gap:6px}.scoreboard{padding:16px}.format{font-size:10px}.header-inner{padding:10px 14px}}
+
+/* Sports broadcast theme */
+:root {
+  color-scheme: dark;
+  --green:#a89bff;
+  --muted:#aab4ce;
+  --line:#303b57;
+  background:#0b1022;
+  color:#f1f3ff;
+}
+body {
+  min-height:100vh;
+  background:radial-gradient(ellipse at 75% 0%,#24204d 0%,transparent 42%),
+    linear-gradient(180deg,#11182d 0%,#0b1022 65%);
+}
+.masthead {
+  background:#10162aeb;
+  border-color:#29334d;
+}
+.brand {color:#f6f5ff}
+.brand b {color:#b2a4ff}
+.mark {
+  background:linear-gradient(135deg,#8362ff,#3a76ed 55%,#3ac9e5);
+  box-shadow:0 0 20px #755aff55;
+  border-radius:13px;
+  font-style:normal;
+}
+.header-caption {color:#a8b5d4}
+.connection {color:#c4cce2}
+.connection.online i {background:#5ce1ad;box-shadow:0 0 8px #5ce1ad99}
+.intro h1 {color:#f7f7ff}
+.eyebrow {color:#a99bff}
+.format {
+  color:#d5d8f1;
+  border:1px solid #3a4565;
+  background:#202944;
+  border-radius:20px;
+  padding:6px 11px;
+}
+.scoreboard {
+  position:relative;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 95% 15%,#5f47bd 0%,transparent 46%),
+    linear-gradient(115deg,#152c58 0%,#243765 48%,#302760 100%);
+  border:1px solid #525b9a;
+  box-shadow:0 12px 32px #03071666, inset 0 1px 0 #ffffff19;
+}
+.scoreboard:before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-55% -12% -75% 40%;
+  transform:rotate(-16deg);
+  background:repeating-radial-gradient(ellipse at center,transparent 0 22px,#a8b8ff1c 23px 24px,transparent 25px 37px);
+  pointer-events:none;
+}
+.scoreboard:after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(90deg,#18295066,transparent 75%);
+  pointer-events:none;
+}
+.live-pill {
+  background:#fb4678;
+  color:white;
+  box-shadow:0 0 16px #ff3d6b55;
+}
+.live-pill i {background:white}
+.score-top {color:#d9dcff}
+.small-label,.score-stats span {color:#bfc9ef}
+.score {text-shadow:0 3px 24px #99aaff44}
+.opponent {color:#e1e5ff}
+.tabs {border-color:#323c58}
+.tabs button {color:#aeb9d4}
+.tabs button[aria-current] {
+  color:#e6e0ff;
+  border-color:#9879ff;
+  background:linear-gradient(0deg,#7755f52b,transparent);
+}
+.card {
+  background:linear-gradient(145deg,#1b2540,#151e35);
+  border-color:#303c5a;
+  box-shadow:0 5px 18px #05091b40;
+}
+.card h2 {color:#f3f3ff}
+.card-head select,.buckets button {
+  background:#222d49;
+  color:#d5ddf5;
+  border-color:#3c4867;
+}
+.over-strip {background:#242f4b;color:#e6e9ff}
+.chip {background:#34405d;color:#eef0ff}
+.chip.boundary {background:linear-gradient(135deg,#7957f1,#457cea);color:white}
+.chip.wicket {background:#d83c67;color:white}
+.chip.extra {background:#705422;color:#ffe0a0}
+.delivery {border-color:#303b56}
+.delivery small,.delivery .when,.empty,.legend,footer {color:#aab4ce}
+.graph {border-color:#36415f}
+.bar {background:linear-gradient(180deg,#aa8fff,#4e75ed)}
+.legend i {background:#8e78f7}
+.legend span+span i,.bar.wicket:after {background:#ff527f}
+.notice {background:#413619;color:#ffe2a1}
+.rank-row {border-color:#303b56}
+.lineup-card {grid-column:1 / -1}
+.lineups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.roster {border:1px solid #35415e;border-radius:14px;padding:14px;background:#202b45}
+.roster h3 {margin:0 0 10px;font-size:16px}
+.players {margin:0;padding-left:25px;color:#dce3f8;font-size:14px;line-height:1.65}
+.players li::marker {color:#a99bff;font-weight:700}
+button:focus-visible,select:focus-visible,a:focus-visible {outline-color:#a99bff}
+@media(max-width:520px) {
+  .lineups {grid-template-columns:1fr}
+  .score-main h2 {font-size:21px}
+}

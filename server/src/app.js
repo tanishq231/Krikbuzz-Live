@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { matchCard } from './simulator/simulator.js';
+
+const assets = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
+  ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
+]);
 
 export function createApp(store) {
   return createServer((request, response) => {
@@ -8,6 +16,13 @@ export function createApp(store) {
       response.writeHead(status, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify(body));
     };
+    const asset = assets.get(url.pathname);
+    if (request.method === 'GET' && asset) {
+      const body = readFileSync(new URL(`../../web/${asset[0]}`, import.meta.url));
+      response.writeHead(200, { 'Content-Type': asset[1] });
+      response.end(body);
+      return;
+    }
     if (request.method === 'GET' && url.pathname === '/api/health') return send(200, { status: 'ok' });
     if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: [matchCard(store)] });
     const ranks = /^\/api\/matches\/([^/]+)\/leaderboard$/.exec(url.pathname);
@@ -26,4 +41,5 @@ export function createApp(store) {
     return send(404, { error: 'Not found' });
   });
 }
+
 

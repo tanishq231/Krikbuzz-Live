@@ -13,6 +13,12 @@ export class BallStore {
     `);
     this.features = new FanFeatures(this.db);
     this.db.prepare('INSERT OR IGNORE INTO match_state VALUES (?, ?)').run('demo', JSON.stringify(initialState()));
+    // Start a fresh round for the national-team roster while retaining old deliveries.
+    const existing = this.state('demo');
+    if (existing.rosterVersion !== 2) {
+      this.db.prepare('UPDATE match_state SET state = ? WHERE id = ?')
+        .run(JSON.stringify(initialState(existing.round + 1)), 'demo');
+    }
   }
   state(id = 'demo') {
     const row = this.db.prepare('SELECT state FROM match_state WHERE id = ?').get(id);

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103e2c">
+  <title>Krikbuzz Live — Match centre</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/client.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Krikbuzz Live home"><span class="mark" aria-hidden="true">✦</span><span>Krikbuzz <b>Live</b></span></a>
+      <span class="header-caption">SPORTS HUB</span>
+      <span class="connection" id="connection"><i></i> Connecting</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro"><div><p class="eyebrow">SPORTS HUB / CRICKET</p><h1>Match centre</h1></div><span class="format">T20 · Simulation</span></div>
+    <p id="notice" role="status" class="notice" hidden></p>
+    <section class="scoreboard" aria-label="Live scoreboard">
+      <div class="score-top"><span class="live-pill"><i></i> LIVE SIMULATION</span><span id="round">Demo match</span></div>
+      <div class="score-main"><div><p class="small-label">BATTING</p><h2 id="team">Loading match…</h2></div><div class="score" id="score" aria-live="polite">—</div></div>
+      <div class="score-stats"><div><span>OVERS</span><strong id="overs">—</strong></div><div><span>RUN RATE</span><strong id="rate">—</strong></div><div><span>INNINGS</span><strong id="innings">—</strong></div></div>
+      <p class="opponent" id="opponent">Fetching match details</p>
+    </section>
+    <nav class="tabs" aria-label="Match sections" id="tabs">
+      <button data-tab="live" aria-current="page">Live</button><button data-tab="predict">Predict</button><button data-tab="ranks">Ranks</button><button data-tab="chat">Chat</button><button data-tab="ask">Ask</button>
+    </nav>
+    <section id="live" class="panel">
+      <div class="live-grid">
+        <article class="card feed-card">
+          <div class="card-head"><div><p class="eyebrow">DELIVERY TRACKER</p><h2>Ball by ball</h2></div><select id="language" aria-label="Commentary language"><option value="en">English</option><option value="hi">Hindi</option></select></div>
+          <div class="over-strip"><span>This over</span><div id="over-balls" class="chips"></div></div>
+          <div id="feed"><p class="empty">Waiting for the first delivery…</p></div>
+        </article>
+        <article class="card graph-card">
+          <div class="card-head"><div><p class="eyebrow">INNINGS VIEW</p><h2>Runs per over</h2></div></div>
+          <div id="graph" class="graph"><p class="empty">The graph appears as balls are bowled.</p></div>
+          <div class="legend"><span><i></i> Runs</span><span><i></i> Wicket</span></div>
+        </article>
+        <article class="card lineup-card">
+          <div class="card-head"><div><p class="eyebrow">TEAM SHEET</p><h2>Playing XI</h2></div></div>
+          <div id="lineups" class="lineups"><p class="empty">Loading lineups…</p></div>
+        </article>
+      </div>
+    </section>
+    <section id="predict" class="panel card" hidden><p class="eyebrow">FAN PREDICTIONS</p><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets"><button disabled>0–5 runs</button><button disabled>6–10 runs</button><button disabled>11+ runs</button></div><p class="empty">Fan submissions are not connected yet.</p></section>
+    <section id="ranks" class="panel card" hidden><p class="eyebrow">FAN POINTS</p><h2>Leaderboard</h2><div id="rank-list" role="status">Loading ranks…</div></section>
+    <section id="chat" class="panel card" hidden><p class="eyebrow">FAN COMMUNITY</p><h2>Match chat</h2><p class="empty">Chat will be available when fan sign-in and submissions are connected.</p></section>
+    <section id="ask" class="panel card" hidden><p class="eyebrow">MATCH ASSISTANT</p><h2>Ask the match</h2><p class="empty">The Ask API is not connected yet. Supported questions will include the top scorer and current run rate.</p></section>
+    <footer>Simulated cricket · Krikbuzz Live</footer>
+  </main>
+</body>
+</html>

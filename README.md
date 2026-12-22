@@ -52,3 +52,58 @@ Phase 3 remains incomplete. The prediction and chat methods require a verified i
 - `tests/ai.test.js` checks grounded answers, refusals, summaries and local moderation.
 
 The Ask HTTP endpoint and AI chat moderation remain unconnected. Fan authentication and the submission routes are still unfinished. Live Gemini calls have not been verified.
+
+## Phase 5 dashboard
+
+Run `npm start` and open [the match centre](http://localhost:4000/).
+Restart the server after changing server files. The dashboard shows live deliveries,
+a runs-per-over graph, English/Hindi template commentary and the public leaderboard.
+
+- `web/index.html` defines the page and sections.
+- `web/style.css` styles the mobile-first layout and keyboard focus.
+- `web/client.js` renders scores, reconnects the feed and saves a local snapshot.
+- `web/sw.js` caches the page shell for offline viewing.
+- `tests/dashboard.test.js` checks that the page and assets are served.
+
+The Predict, Chat and Ask screens show their current availability. Their submission
+flows still require the missing fan authentication and API integration.
+
+Run `npm test` for automated checks. Browser-based phone and keyboard verification
+remains outstanding because the test browser could not reach the local service.
+
+## Phase 6 verification and hosting
+
+Run `npm test`, `node scripts/load.js` and `node scripts/smoke.js`.
+The smoke check starts a fresh instance on port 4199 with an in-memory database.
+The reconnect test checks that replayed balls arrive before the next live ball.
+
+### Container
+
+The Dockerfile builds the API and dashboard into one service.
+
+```powershell
+docker build -t krikbuzz-live .
+docker run --rm -p 4000:4000 -v krikbuzz-data:/app/data krikbuzz-live
+```
+
+Open `http://localhost:4000/`. The named volume preserves SQLite data across
+container restarts. Run only one instance because each instance starts a simulator.
+
+### Public hosting
+
+Choose an always-on container host with a persistent disk. Build from the
+Dockerfile, route the host's port to the service, and mount the disk at
+`/app/data`. Set `BALL_DB_PATH` to a file on that disk. Set `PORT` to the
+port required by the host. Set optional AI settings through the host's environment
+configuration. The app reads environment variables directly.
+
+Once deployed, open the public URL in a signed-out phone browser. Check the
+score updates, reconnect after toggling airplane mode, and verify
+`/api/health` returns `{"status":"ok"}`.
+
+### Submission status
+
+No public host or deployment URL has been configured. Container build verification
+requires a running Docker engine. Fan authentication, submission endpoints, AI
+chat moderation and the complete Ask interface remain unfinished. These are
+required before the full specification can be considered complete.

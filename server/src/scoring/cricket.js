@@ -1,10 +1,10 @@
 export const teams = [
-  { name: 'Mumbai Mariners', players: ['Arjun Rao', 'Dev Shah', 'Neel Patel', 'Ishan Mehta', 'Kabir Singh', 'Ravi Nair', 'Aman Das', 'Vik Sen', 'Adil Khan', 'Jay Sethi', 'Om Roy'] },
-  { name: 'Delhi Falcons', players: ['Aarav Kapoor', 'Rohan Gill', 'Vihaan Bose', 'Dhruv Jain', 'Manav Rao', 'Sahil Shah', 'Nikhil Das', 'Rahul Menon', 'Zaid Ali', 'Karan Lal', 'Pran Roy'] }
+  { name: 'India', players: ['Vaibhav Sooryavanshi', 'Abhishek Sharma', 'Sanju Samson', 'Shreyas Iyer', 'Ishan Kishan', 'Tilak Varma', 'Shivam Dube', 'Axar Patel', 'Washington Sundar', 'Ravi Bishnoi', 'Jasprit Bumrah'] },
+  { name: 'Pakistan', players: ['Sahibzada Farhan', 'Maaz Sadaqat', 'Usman Khan', 'Hasan Nawaz', 'Saim Ayub', 'Abdul Samad', 'Saad Masood', 'Arafat Minhas', 'Ahmed Daniyal', 'Abrar Ahmed', 'Sufyan Moqim'] }
 ];
 
 export function initialState(round = 1) {
-  return { round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false };
+  return { rosterVersion: 2, round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false };
 }
 
 // A delivery contains bat runs and, optionally, one wide or no-ball penalty.
