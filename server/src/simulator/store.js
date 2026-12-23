@@ -3,15 +3,24 @@ import { DatabaseSync } from 'node:sqlite';
 import { initialState, applyDelivery, nextState, fixtures, namesFor, sidesOf, squads } from '../scoring/cricket.js';
 
 export class BallStore {
-  constructor(path = ':memory:') {
+  constructor(path = ':memory:', { keepMatches = 0 } = {}) {
     this.db = new DatabaseSync(path);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS match_state (id TEXT PRIMARY KEY, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS balls (match_id TEXT NOT NULL, seq INTEGER NOT NULL, payload TEXT NOT NULL,
         PRIMARY KEY (match_id, seq));
+      CREATE INDEX IF NOT EXISTS balls_slot ON balls(match_id, json_extract(payload, '$.round'),
+        json_extract(payload, '$.innings'), json_extract(payload, '$.over'));
     `);
+    this.keepMatches = keepMatches;
     this.features = new FanFeatures(this.db);
+    // Slots were once named after their first pairing. Move saved data to the neutral IDs.
+    for (const [from, to] of [['aus-eng', 'match-2'], ['rsa-nz', 'match-3'], ['wi-sl', 'match-4']]) {
+      this.db.prepare('UPDATE OR IGNORE match_state SET id = ? WHERE id = ?').run(to, from);
+      for (const table of ['balls', 'predictions', 'messages'])
+        this.db.prepare(`UPDATE OR IGNORE ${table} SET match_id = ? WHERE match_id = ?`).run(to, from);
+    }
     this.db.prepare('INSERT OR IGNORE INTO match_state VALUES (?, ?)').run('demo', JSON.stringify(initialState()));
     for (const id of Object.keys(fixtures))
       this.db.prepare('INSERT OR IGNORE INTO match_state VALUES (?, ?)').run(id, JSON.stringify(initialState()));
@@ -30,6 +39,18 @@ export class BallStore {
     return this.db.prepare('SELECT payload FROM balls WHERE match_id = ? AND seq > ? ORDER BY seq').all(id, since)
       .map(row => JSON.parse(row.payload));
   }
+  replayRows(id, since, limit) {
+    return this.db.prepare('SELECT seq, payload FROM balls WHERE match_id = ? AND seq > ? ORDER BY seq LIMIT ?')
+      .all(id, since, limit);
+  }
+  roundBalls(id, round) {
+    return this.db.prepare(`SELECT payload FROM balls WHERE match_id = ? AND json_extract(payload, '$.round') = ? ORDER BY seq`)
+      .all(id, round).map(row => JSON.parse(row.payload));
+  }
+  rounds(id) {
+    return this.db.prepare(`SELECT DISTINCT json_extract(payload, '$.round') AS round FROM balls
+      WHERE match_id = ? ORDER BY round DESC`).all(id).map(row => row.round);
+  }
   last(id) {
     const row = this.db.prepare('SELECT payload FROM balls WHERE match_id = ? ORDER BY seq DESC LIMIT 1').get(id);
     return row ? JSON.parse(row.payload) : null;
@@ -39,9 +60,11 @@ export class BallStore {
     const others = Object.keys(fixtures).filter(other => other !== id);
     const busy = new Set(others.flatMap(other => this.state(other).teams ?? namesFor(other)));
     const free = squads.map(team => team.name).filter(name => !busy.has(name));
-    const met = this.db.prepare(`SELECT COUNT(DISTINCT match_id || json_extract(payload, '$.round')) AS n FROM balls
-      WHERE instr(json_extract(payload, '$.teams'), ?) AND instr(json_extract(payload, '$.teams'), ?)`);
-    const pairs = free.flatMap((a, i) => free.slice(i + 1).map(b => ({ teams: [a, b], met: met.get(a, b).n, tie: Math.random() })));
+    // One pass over past matches, then count pairings in memory.
+    const past = this.db.prepare(`SELECT json_extract(payload, '$.teams') AS teams FROM balls
+      GROUP BY match_id, json_extract(payload, '$.round')`).all().map(row => JSON.parse(row.teams ?? '[]'));
+    const met = (a, b) => past.filter(teams => teams.includes(a) && teams.includes(b)).length;
+    const pairs = free.flatMap((a, i) => free.slice(i + 1).map(b => ({ teams: [a, b], met: met(a, b), tie: Math.random() })));
     return pairs.sort((x, y) => x.met - y.met || x.tie - y.tie)[0].teams;
   }
   matchNo(id) { return this.state(id).matchNo ?? Object.keys(fixtures).indexOf(id) + 1; }
@@ -60,6 +83,10 @@ export class BallStore {
       this.db.prepare('INSERT INTO balls VALUES (?, ?, ?)').run(id, seq, JSON.stringify(ball));
       this.db.prepare('UPDATE match_state SET state = ? WHERE id = ?').run(JSON.stringify(state), id);
       this.features.settle(id, ball);
+      // Drop the oldest matches so replay, page load and disk stay bounded. 0 keeps everything.
+      if (newMatch && this.keepMatches > 0)
+        this.db.prepare(`DELETE FROM balls WHERE match_id = ? AND json_extract(payload, '$.round') <= ?`)
+          .run(id, state.round - this.keepMatches);
       this.db.exec('COMMIT');
       return ball;
     } catch (error) {

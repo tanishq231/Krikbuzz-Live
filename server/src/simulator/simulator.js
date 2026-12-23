@@ -1,5 +1,5 @@
 import { inningsSummary } from '../ai/grounding.js';
-import { namesFor, sidesOf } from '../scoring/cricket.js';
+import { namesFor, sidesOf, nextState } from '../scoring/cricket.js';
 
 export function matchCard(store, id = 'demo') {
   const state = store.state(id);
@@ -19,11 +19,18 @@ export function randomDelivery(random = Math.random) {
   return { runs };
 }
 
-export function createBowler(store, publish, commentaryProvider = async () => null, id = 'demo') {
+export function createBowler(store, publish, commentaryProvider = async () => null, id = 'demo', highlights) {
   return (delivery) => {
-    const ball = store.append(delivery ?? randomDelivery(), id);
+    let next = delivery ?? randomDelivery();
+      if (next.isWicket && nextState(store.state(id)).freeHit) next = {};
+      const ball = store.append(next, id);
       publish(ball, id);
-      if (ball.inningsEnded) publish(inningsSummary(store, id, ball), id);
+      if (ball.inningsEnded) {
+        const { facts, ...summary } = inningsSummary(store, id, ball);
+        const send = chosen => publish({ ...summary, highlights: chosen }, id);
+        if (highlights) highlights(facts).then(send).catch(() => send(facts.slice(0, 3)));
+        else send(summary.highlights);
+      }
       Promise.resolve().then(() => commentaryProvider(ball)).then(line => {
         if (!line) return;
         store.saveCommentary(id, ball.seq, line);

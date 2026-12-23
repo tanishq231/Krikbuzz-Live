@@ -54,7 +54,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}.lineups{display:grid;gri
 #account-status{margin:0;font-size:14px;color:var(--error)}#account-status:empty{display:none}
 .close{position:absolute;top:var(--s2);right:var(--s2);width:44px;height:44px;background:none;border:0;font-size:26px;color:var(--muted)}
 #switch{min-height:44px;padding:0;background:none;border:0;color:var(--accent);font-weight:600}
-@media(max-width:560px){.header-inner,.shell{padding-inline:var(--s3)}.connection,#who{display:none}.match{min-width:78%}.tabs button{font-size:13px;padding:0 var(--s1)}.lineups{grid-template-columns:1fr}}
+@media(max-width:560px){.header-inner,.shell{padding-inline:var(--s3)}#who{display:none}.connection{font-size:11px}.match{min-width:78%}.tabs button{font-size:13px;padding:0 var(--s1)}.lineups{grid-template-columns:1fr}}
 @media(min-width:900px){.live-grid{grid-template-columns:1fr 1.6fr 1.2fr}.feed-card{order:0}#feed{max-height:max(300px,calc(100vh - 190px))}}
 .btn,.chip.extra,#thread .me,#language [aria-pressed=true]{color:var(--on)}.btn.ghost,.suggest button{color:var(--primary)}
 .btn,.suggest button,#language button,.tabs button,.match,#menu a{transition:background-color .15s,border-color .15s,color .15s,filter .15s}

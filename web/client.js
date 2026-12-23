@@ -124,7 +124,7 @@ function side(current, last) {
   const bat = new Map(), bowl = new Map();
   for (const b of current) {
     const p = bat.get(b.batter) || { runs: 0, balls: 0, out: false };
-    p.runs += b.runs; p.balls += b.extras ? 0 : 1; p.out ||= b.isWicket;
+    p.runs += b.runs; p.balls += b.extraType === 'wide' ? 0 : 1; p.out ||= b.isWicket;
     bat.set(b.batter, p);
     const w = bowl.get(b.bowler) || { runs: 0, wickets: 0 };
     w.runs += b.runs + b.extras; w.wickets += Number(b.isWicket);
@@ -185,9 +185,10 @@ async function loadScorecard() {
       const section = node('section', 'innings-card');
       section.append(node('h3', '', `${innings.team} · ${innings.score.runs}/${innings.score.wickets}`),
         node('p', 'empty', `Innings ${innings.innings} · ${Math.floor(innings.legal / 6)}.${innings.legal % 6} overs · ${innings.extras} extras · ${innings.complete ? 'Finished' : 'In progress'}`));
+      if (!innings.complete) section.append(node('p', 'empty', `Partnership: ${innings.partnership} from ${innings.partnershipBalls} balls`));
       const tables = [
         ['Batting', ['Batter', 'R', 'B', '4s', '6s', 'SR'], innings.batting.map(b => [b.name + (b.out ? ' (out)' : '*'), b.runs, b.balls, b.fours, b.sixes, b.strikeRate])],
-        ['Bowling', ['Bowler', 'O', 'R', 'W', 'Econ'], innings.bowling.map(b => [b.name, b.overs, b.runs, b.wickets, b.economy])]
+        ['Bowling', ['Bowler', 'O', 'M', 'R', 'W', 'Econ'], innings.bowling.map(b => [b.name, b.overs, b.maidens, b.runs, b.wickets, b.economy])]
       ];
       for (const [title, headings, rows] of tables) {
         section.append(node('h4', '', title));
@@ -249,7 +250,7 @@ async function start() {
     match = (await res.json()).matches.find(m => m.id === matchId);
     teams = [match.teamA, match.teamB];
     renderLineups();
-    const feed = await fetch(`/api/matches/${matchId}/balls`);
+    const feed = await fetch(`/api/matches/${matchId}/balls?since=${Math.max(0, match.seq - 400)}`);
     if (!feed.ok) throw Error();
     balls = (await feed.json()).balls;
     lastSeq = balls.at(-1)?.seq || 0;

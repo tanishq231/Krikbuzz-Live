@@ -121,3 +121,9 @@ blocking, fallback and publication with a simulated classifier.
 Signup, login (HS256 JWT, 24 hours, scrypt password hashes), fan/admin roles, predictions, chat and Ask are connected.
 Set `JWT_SECRET` (32+ random characters) before `npm start`; set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the admin.
 Still open: PostgreSQL is not used (SQLite), no login rate limit, wicket push and voice Ask are not built.
+
+## Limits and settings
+
+- `KEEP_MATCHES` (default 20) is how many matches of balls are kept for each fixture. Older ones are deleted, so replay, archives and the points table cover only kept matches. Set 0 to keep everything.
+- AI commentary runs only while someone is watching the demo match, `AI_COMMENTARY_BATCH` balls per call, up to `AI_COMMENTARY_DAILY` calls a day. Other balls use the built-in template line.
+- If the AI provider is unavailable, chat is filtered by the local word list only.

@@ -5,11 +5,11 @@ export const teams = [
 
 export const fixtures = {
   demo: teams,
-  'aus-eng': [{ name: 'Australia', players: ['Travis Head', 'Matt Short', 'Mitchell Marsh', 'Glenn Maxwell', 'Josh Inglis', 'Tim David', 'Marcus Stoinis', 'Sean Abbott', 'Nathan Ellis', 'Adam Zampa', 'Josh Hazlewood'] },
+  'match-2': [{ name: 'Australia', players: ['Travis Head', 'Matt Short', 'Mitchell Marsh', 'Glenn Maxwell', 'Josh Inglis', 'Tim David', 'Marcus Stoinis', 'Sean Abbott', 'Nathan Ellis', 'Adam Zampa', 'Josh Hazlewood'] },
     { name: 'England', players: ['Phil Salt', 'Jos Buttler', 'Jacob Bethell', 'Harry Brook', 'Tom Banton', 'Sam Curran', 'Will Jacks', 'Jamie Overton', 'Jofra Archer', 'Adil Rashid', 'Luke Wood'] }],
-  'rsa-nz': [{ name: 'South Africa', players: ['Quinton de Kock', 'Aiden Markram', 'Ryan Rickelton', 'Dewald Brevis', 'David Miller', 'Tristan Stubbs', 'Marco Jansen', 'Corbin Bosch', 'Kagiso Rabada', 'Keshav Maharaj', 'Lungi Ngidi'] },
+  'match-3': [{ name: 'South Africa', players: ['Quinton de Kock', 'Aiden Markram', 'Ryan Rickelton', 'Dewald Brevis', 'David Miller', 'Tristan Stubbs', 'Marco Jansen', 'Corbin Bosch', 'Kagiso Rabada', 'Keshav Maharaj', 'Lungi Ngidi'] },
     { name: 'New Zealand', players: ['Tim Seifert', 'Finn Allen', 'Rachin Ravindra', 'Glenn Phillips', 'Mark Chapman', 'Daryl Mitchell', 'Mitchell Santner', 'James Neesham', 'Matt Henry', 'Ish Sodhi', 'Lockie Ferguson'] }],
-  'wi-sl': [{ name: 'West Indies', players: ['Brandon King', 'Shai Hope', 'Shimron Hetmyer', 'Rovman Powell', 'Sherfane Rutherford', 'Roston Chase', 'Jason Holder', 'Romario Shepherd', 'Akeal Hosein', 'Gudakesh Motie', 'Shamar Joseph'] },
+  'match-4': [{ name: 'West Indies', players: ['Brandon King', 'Shai Hope', 'Shimron Hetmyer', 'Rovman Powell', 'Sherfane Rutherford', 'Roston Chase', 'Jason Holder', 'Romario Shepherd', 'Akeal Hosein', 'Gudakesh Motie', 'Shamar Joseph'] },
     { name: 'Sri Lanka', players: ['Pathum Nissanka', 'Kusal Mendis', 'Kusal Perera', 'Charith Asalanka', 'Kamindu Mendis', 'Dasun Shanaka', 'Wanindu Hasaranga', 'Dunith Wellalage', 'Maheesh Theekshana', 'Dushmantha Chameera', 'Matheesha Pathirana'] }],
 };
 export const teamsFor = id => fixtures[id] ?? teams;
@@ -23,7 +23,7 @@ export const namesFor = id => teamsFor(id).map(team => team.name);
 export const sidesOf = names => names.map(name => squads.find(team => team.name === name));
 
 export function initialState(round = 1) {
-  return { rosterVersion: 2, round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false };
+  return { rosterVersion: 2, round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false, freeHit: false };
 }
 
 // Lines use only the delivery's own facts: no invented shots, fielders or figures.
@@ -50,15 +50,17 @@ export function applyDelivery(previous, delivery, sides = teams) {
   const { runs = 0, extraType = null, isWicket = false } = delivery;
   if (state.finished || !Number.isInteger(runs) || runs < 0 || runs > 6 ||
       ![null, 'wide', 'no-ball'].includes(extraType) || (extraType && isWicket) ||
-      (extraType === 'wide' && runs !== 0)) throw new Error('Invalid delivery');
+      (extraType === 'wide' && runs !== 0) || (state.freeHit && isWicket)) throw new Error('Invalid delivery');
   const extras = extraType ? 1 : 0;
   const innings = state.innings;
   const over = Math.floor(state.legal / 6) + 1;
   const ball = state.legal % 6 + 1;
   const batting = innings - 1;
   const batter = sides[batting].players[state.striker];
-  const bowler = sides[1 - batting].players[7 + ((over - 1) % 4)];
+  const bowler = sides[1 - batting].players[6 + ((over - 1) % 5)];
   state.runs += runs + extras;
+  // A no-ball earns a free hit, and a wide does not use it up.
+  state.freeHit = extraType === 'no-ball' || (extraType === 'wide' && !!state.freeHit);
   if (!extraType) state.legal++;
   if (runs % 2) [state.striker, state.nonStriker] = [state.nonStriker, state.striker];
   if (isWicket) {

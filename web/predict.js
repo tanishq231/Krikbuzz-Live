@@ -39,7 +39,7 @@ async function load() {
     $('history').replaceChildren(...(data.picks.length ? data.picks.map(p => {
       const state = p.status === 'pending' && !same(p) ? 'locked' : p.status;
       const item = el('li', '', state), label = el('span', `Match ${p.round}, innings ${p.innings}, over ${p.over}`);
-      label.append(el('small', p.status === 'scored' ? `You picked ${p.bucket}. The over made ${p.runs}.` : `You picked ${p.bucket}.`));
+      label.append(el('small', p.status === 'scored' ? `You picked ${p.bucket}.${p.runs === null ? '' : ` The over made ${p.runs}.`}` : `You picked ${p.bucket}.`));
       item.append(label, el('b', p.status === 'scored' ? `+${p.points}` : p.status === 'void' ? 'Not played' : state === 'locked' ? 'Locked, over in play' : 'Pending'));
       return item;
     }) : [el('li', 'No picks yet. Your results will appear here.')]));

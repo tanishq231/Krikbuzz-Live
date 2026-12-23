@@ -22,12 +22,11 @@ const assets = new Map([
 export function createApp(store, options = {}) {
   const deps = { store, interpret: options.interpret ?? createInterpreter(), auth: options.auth ?? createAuth(store.db), moderate: options.moderate ?? createModerationProvider(),
     publish: options.publish ?? (() => {}), bowl: options.bowl ?? (id => store.append({ runs: 1 }, id)) };
-  return createServer((request, response) => {
-    const url = new URL(request.url, 'http://localhost');
-    const send = (status, body) => {
-      response.writeHead(status, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify(body));
-    };
+  function handle(request, response, send) {
+    // Prefixing the origin keeps paths such as "//" from being read as a host name.
+    let url;
+    try { url = new URL(`http://localhost${request.url.startsWith('/') ? '' : '/'}${request.url}`); }
+    catch { return send(400, { error: 'Bad request' }); }
     if (request.method === 'POST') {
       handlePost(request, url.pathname, deps).then(([status, body]) => send(status, body))
         .catch(error => { console.error('Request failed:', error.message); send(500, { error: 'Server error' }); });
@@ -77,6 +76,19 @@ export function createApp(store, options = {}) {
       return send(200, { balls: store.balls(match[1], since) });
     }
     return send(404, { error: 'Not found' });
+  }
+  return createServer((request, response) => {
+    const send = (status, body) => {
+      response.writeHead(status, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(body));
+    };
+    // One bad request must never stop the process.
+    try { handle(request, response, send); }
+    catch (error) {
+      console.error('Request failed:', error.message);
+      if (!response.headersSent) send(500, { error: 'Server error' });
+      else response.end();
+    }
   });
 }
 

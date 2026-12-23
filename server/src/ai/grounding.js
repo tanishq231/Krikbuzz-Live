@@ -1,77 +1,167 @@
 import { namesFor, sidesOf } from '../scoring/cricket.js';
+import { buildScorecard } from '../scoring/scorecard.js';
+
 const unsupported = "The match data can't answer that.";
+// Questions about the future, other matches or opinions are never answered from this match.
+const outOfScope = /\b(will|would|could|should|going to|predict\w*|expect\w*|chance\w*|tomorrow|yesterday|previous|career|ever|weather|why)\b/;
+// Every word must be understood. An unknown name or topic means refusing, not guessing.
+const known = new Set(`a all an and are as at average ball balls bat batsman batsmen batted batter batters batting be been best
+  boundaries boundary bowl bowled bowler bowlers bowling by chase chasing conceded concede crease current currently delivery did do
+  does done economy extra extras faced fallen far first 1st four fours from game gave get give given gone got had has have he his hit
+  how i in innings is it its last latest leading leads lost made many match me most much need needed now number of on one out over
+  overs please rate required right run runs s score scored scorer scorers scoring second 2nd show six sixes so strike taken take target
+  team tell that the there they this to today top total took was were what whats which who whos whose wicket wickets win with highest`
+  .split(/\s+/));
+
+const overs = legal => `${Math.floor(legal / 6)}.${legal % 6}`;
+const sum = (list, value) => list.reduce((total, item) => total + value(item), 0);
+const words = text => text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export function answerQuestion(store, matchId, question) {
   if (typeof question !== 'string' || !question.trim() || question.length > 500) return { error: 'Invalid question' };
   const state = store.state(matchId);
   if (!state) return { error: 'Unknown match' };
   const teams = sidesOf(state.teams ?? namesFor(matchId));
-  const q = question.toLowerCase().trim();
-  const balls = store.balls(matchId).filter(b => b.round === state.round && b.innings === state.innings);
   const reply = (answer, supporting = []) => ({ answer, supporting: supporting.map(b => b.seq) });
-  if (/(first|1st) innings/.test(q) || teams.some(t => q.includes(t.name.toLowerCase()) && q.includes('score'))) {
-    const number = q.includes(teams[1].name.toLowerCase()) && !/(first|1st) innings/.test(q) ? 2 : 1;
-    const innings = store.balls(matchId).filter(b => b.round === state.round && b.innings === number);
-    const last = innings.at(-1);
-    return last ? reply(`${teams[number - 1].name}: ${last.score.runs}/${last.score.wickets} after ${Math.floor(last.legalBalls / 6)}.${last.legalBalls % 6} overs.`, innings) : reply(unsupported);
+  const refuse = () => reply(unsupported);
+  let q = ` ${words(question).join(' ')} `;
+  if (outOfScope.test(q)) return refuse();
+
+  // Players by full name, or by a single name that only one player in this match has.
+  const players = teams.flatMap((team, side) => team.players.map(name => ({ name, side })));
+  const named = [];
+  for (const p of players) {
+    const full = ` ${words(p.name).join(' ')} `;
+    if (q.includes(full)) { named.push(p); q = q.replace(full, ' '); }
   }
-  if (!balls.length) return reply(unsupported);
-  if (/top scorer|highest.*scor|most runs/.test(q)) {
-    const scores = new Map();
-    for (const b of balls) scores.set(b.batter, (scores.get(b.batter) ?? 0) + b.runs);
-    const [name, runs] = [...scores].sort((a,b) => b[1] - a[1])[0];
-    return reply(`${name} leads this innings with ${runs} runs.`, balls.filter(b => b.batter === name));
+  for (const word of q.trim().split(' ').filter(Boolean)) {
+    const owners = players.filter(p => words(p.name).includes(word));
+    if (owners.length === 1 && !known.has(word)) {
+      if (!named.includes(owners[0])) named.push(owners[0]);
+      q = q.replace(` ${word} `, ' ');
+    }
   }
-  if (/current batters|at the crease|current batsmen/.test(q)) {
-    if (state.finished) return reply(unsupported);
-    const players = teams[state.innings - 1].players;
-    return reply(`${players[state.striker]} and ${players[state.nonStriker]} are at the crease.`, [balls.at(-1)]);
+  if (named.length > 1) return refuse();
+  const player = named[0];
+
+  let side = null;
+  for (const [index, team] of teams.entries()) {
+    const full = ` ${words(team.name).join(' ')} `;
+    if (q.includes(full)) {
+      if (side !== null) return refuse();
+      side = index;
+      q = q.replace(full, ' ');
+    }
   }
-  if (/best bowler|most wickets/.test(q)) {
-    const figures = new Map();
-    for (const b of balls) figures.set(b.bowler, (figures.get(b.bowler) ?? 0) + Number(b.isWicket));
-    const [name, wickets] = [...figures].sort((a,b) => b[1] - a[1])[0];
-    return reply(`${name} has taken ${wickets} wickets.`, balls.filter(b => b.bowler === name));
+  if (q.trim().split(' ').some(word => word && !known.has(word))) return refuse();
+
+  const has = pattern => pattern.test(q);
+  let number = has(/\b(first|1st) innings\b/) ? 1 : has(/\b(second|2nd) innings\b/) ? 2 : null;
+  const all = store.roundBalls(matchId, state.round);
+  const card = buildScorecard(all, state.round, teams);
+
+  if (player) {
+    const bowlingQuestion = has(/\b(wickets?|conceded?|economy|bowl\w*|overs|gave|given)\b/);
+    const inningsNo = bowlingQuestion ? 2 - player.side : player.side + 1;
+    if (number && number !== inningsNo) return refuse();
+    const innings = card.innings.find(i => i.innings === inningsNo);
+    const row = innings?.[bowlingQuestion ? 'bowling' : 'batting'].find(r => r.name === player.name);
+    if (!row) return reply(`${player.name} has not ${bowlingQuestion ? 'bowled' : 'batted'} in this match yet.`);
+    const used = all.filter(b => b.innings === inningsNo && b[bowlingQuestion ? 'bowler' : 'batter'] === player.name);
+    if (bowlingQuestion) {
+      if (has(/\bwickets?\b/)) return reply(`${player.name} has taken ${row.wickets} wickets.`, used);
+      if (has(/\beconomy\b/)) return reply(`${player.name} has an economy of ${row.economy}.`, used);
+      if (has(/\b(conceded?|gave|given)\b/)) return reply(`${player.name} has conceded ${row.runs} runs.`, used);
+      if (has(/\bovers\b/)) return reply(`${player.name} has bowled ${row.overs} overs.`, used);
+      return refuse();
+    }
+    if (has(/\bstrike rate\b/)) return reply(`${player.name} has a strike rate of ${row.strikeRate}.`, used);
+    if (has(/\b(six|sixes)\b/)) return reply(`${player.name} has hit ${row.sixes} sixes.`, used);
+    if (has(/\b(four|fours)\b/)) return reply(`${player.name} has hit ${row.fours} fours.`, used);
+    if (has(/\bballs\b/)) return reply(`${player.name} has faced ${row.balls} balls.`, used);
+    if (has(/\b(runs?|score\w*)\b/)) return reply(`${player.name} has scored ${row.runs} runs.`, used);
+    return refuse();
   }
-  const batter = teams[state.innings - 1].players.find(name => q.includes(name.toLowerCase()));
-  if (batter && /runs|score/.test(q)) {
-    const deliveries = balls.filter(b => b.batter === batter);
-    return reply(`${batter} has scored ${deliveries.reduce((n,b) => n + b.runs, 0)} runs.`, deliveries);
+
+  if (number && side !== null && number !== side + 1) return refuse();
+  number ??= side !== null ? side + 1 : state.innings;
+  const balls = all.filter(b => b.innings === number);
+  if (!balls.length) return refuse();
+  const innings = card.innings.find(i => i.innings === number);
+  const last = balls.at(-1);
+  const live = number === state.innings && !state.finished;
+
+  if (has(/\b(top|highest|leading|most|best)\b/) && has(/\b(scorer|scorers|scored|runs|batter|batsman)\b/)) {
+    const best = Math.max(...innings.batting.map(b => b.runs));
+    const leaders = innings.batting.filter(b => b.runs === best).map(b => b.name);
+    return reply(`${leaders.join(' and ')} ${leaders.length > 1 ? 'lead' : 'leads'} this innings with ${best} runs.`,
+      balls.filter(b => leaders.includes(b.batter)));
   }
-  if (/run rate|run-rate/.test(q)) {
-    if (!state.legal) return reply(unsupported);
-    return reply(`The run rate is ${(state.runs * 6 / state.legal).toFixed(2)}.`, [balls.at(-1)]);
+  if (has(/\b(best bowler|most wickets|top bowler)\b/)) {
+    const [bowler] = [...innings.bowling].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs);
+    return reply(`${bowler.name} has taken ${bowler.wickets} wickets for ${bowler.runs} runs.`,
+      balls.filter(b => b.bowler === bowler.name));
   }
-  if (/extras/.test(q)) return reply(`There are ${balls.reduce((n,b) => n + b.extras, 0)} extras.`, balls.filter(b => b.extras));
-  if (/target/.test(q)) return state.target ? reply(`The target is ${state.target}.`, [balls.at(-1)]) : reply(unsupported);
-  if (/last ball|latest ball/.test(q)) {
-    const b = balls.at(-1);
-    return reply(`${b.batter}: ${b.commentary}`, [b]);
+  if (has(/\b(crease|current (batters|batsmen))\b|\bbatting (now|right now)\b/)) {
+    if (!live || state.wickets >= 10) return refuse();
+    const names = teams[number - 1].players;
+    return reply(`${names[state.striker]} and ${names[state.nonStriker]} are at the crease.`, [last]);
   }
-  if (/last over/.test(q)) {
+  if (has(/\brun rate\b/)) {
+    if (has(/\brequired\b/) || !last.legalBalls) return refuse();
+    return reply(`The run rate is ${last.runRate.toFixed(2)}.`, [last]);
+  }
+  if (has(/\bstrike rate\b|\beconomy\b|\baverage\b/)) return refuse();
+  if (has(/\bextras?\b/)) return reply(`There are ${innings.extras} extras.`, balls.filter(b => b.extras));
+  if (has(/\b(six|sixes)\b/)) return reply(`${sum(innings.batting, b => b.sixes)} sixes have been hit.`, balls.filter(b => b.runs === 6));
+  if (has(/\b(four|fours)\b/)) return reply(`${sum(innings.batting, b => b.fours)} fours have been hit.`, balls.filter(b => b.runs === 4));
+  if (has(/\btarget\b/)) return card.target ? reply(`The target is ${card.target}.`, [last]) : refuse();
+  if (has(/\bneed(ed)?\b|\brequired\b/)) {
+    if (number !== 2 || !live) return refuse();
+    return reply(`${teams[1].name} need ${card.target - last.score.runs} runs from ${120 - last.legalBalls} balls.`, [last]);
+  }
+  if (has(/\b(last|latest) (ball|delivery)\b/)) return reply(`${last.batter}: ${last.commentary}`, [last]);
+  if (has(/\blast over\b/)) {
     const complete = balls.filter(b => !b.extras && b.ball === 6);
-    if (!complete.length) return reply(unsupported);
+    if (!complete.length) return refuse();
     const over = complete.at(-1).over;
     const deliveries = balls.filter(b => b.over === over);
-    return reply(`Over ${over} went for ${deliveries.reduce((n,b) => n + b.runs + b.extras, 0)} runs.`, deliveries);
+    return reply(`Over ${over} went for ${sum(deliveries, b => b.runs + b.extras)} runs.`, deliveries);
   }
-  if (/wickets/.test(q)) return reply(`${state.wickets} wickets have fallen.`, balls.filter(b => b.isWicket));
-  if (/score|how many runs/.test(q)) return reply(`The score is ${state.runs}/${state.wickets} after ${Math.floor(state.legal / 6)}.${state.legal % 6} overs.`, [balls.at(-1)]);
-  return reply(unsupported);
+  if (has(/\bwickets?\b/)) return reply(`${last.score.wickets} wickets have fallen.`, balls.filter(b => b.isWicket));
+  if (has(/\bovers\b/) && has(/\bhow many\b/)) return reply(`${overs(last.legalBalls)} overs have been bowled.`, [last]);
+  if (has(/\bscore\b|\bhow many runs\b|\btotal\b/) && !has(/\b(last|latest|over|ball)\b/)) {
+    const prefix = side === null && !has(/\binnings\b/) ? 'The score is' : `${teams[number - 1].name}:`;
+    return reply(`${prefix} ${last.score.runs}/${last.score.wickets} after ${overs(last.legalBalls)} overs.`,
+      prefix === 'The score is' ? [last] : balls);
+  }
+  return refuse();
 }
 
+// Facts for the end-of-innings card, all counted from saved balls.
 export function inningsSummary(store, matchId, ball) {
-  const deliveries = store.balls(matchId).filter(b => b.round === ball.round && b.innings === ball.innings);
-  const boundaries = deliveries.filter(b => b.runs === 4 || b.runs === 6).length;
-  const extras = deliveries.reduce((n,b) => n + b.extras, 0);
-  return { type: 'summary', round: ball.round, innings: ball.innings, highlights: [
-    `The innings finished at ${ball.score.runs}/${ball.score.wickets}.`,
+  const teams = sidesOf(ball.teams ?? namesFor(matchId));
+  const card = buildScorecard(store.roundBalls(matchId, ball.round), ball.round, teams);
+  const innings = card.innings.find(i => i.innings === ball.innings);
+  const [batter] = [...innings.batting].sort((a, b) => b.runs - a.runs);
+  const [bowler] = [...innings.bowling].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs);
+  const boundaries = sum(innings.batting, b => b.fours + b.sixes);
+  const facts = [
+    `${innings.team} finished at ${ball.score.runs}/${ball.score.wickets}.`,
+    `${batter.name} top scored with ${batter.runs} from ${batter.balls} balls.`,
+    `${bowler.name} took ${bowler.wickets} wickets for ${bowler.runs} runs.`,
     `${boundaries} boundary hits were recorded.`,
-    `${extras} extras were conceded.`
-  ] };
+    `${innings.extras} extras were conceded.`
+  ];
+  return { type: 'summary', round: ball.round, innings: ball.innings, highlights: facts.slice(0, 3), facts };
 }
+
+const abuseWords = /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|cunt\w*|motherfuck\w*|gaa?nd|gaa?ndu\w*|madar ?chod\w*|bh?en ?chod\w*|behen ?chod\w*|chutiya\w*|bhosdi\w*|bhosad\w*|randi|harami\w*|kys|go die|kill your ?self|worthless idiot)\b/i;
+const abuseHindi = /(मादरचोद|बहनचोद|भेनचोद|चूतिय|भोसड|भोसडी|गांडू|रंडी|हरामी|हरामज़ाद|हरामजाद|कुत्ते|कुत्ता है|कमीन)/;
 
 export function locallyAbusive(text) {
-  return /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|gaand\w*|madarchod\w*|bhenchod\w*|behenchod\w*|chutiya\w*)\b/i.test(text);
+  const plain = text.normalize('NFKC').toLowerCase()
+    // Join letters split by dots or spaces, as in "f.u.c.k".
+    .replace(/\b(?:\p{L}[\s.*_-]+){2,}\p{L}\b/gu, run => run.replace(/[\s.*_-]+/g, ''));
+  return abuseWords.test(plain) || abuseHindi.test(plain);
 }
-

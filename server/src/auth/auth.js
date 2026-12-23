@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { locallyAbusive } from '../ai/grounding.js';
 
 const HEADER = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url');
 const hash = (password, salt) => scryptSync(password, salt, 64);
@@ -27,7 +28,7 @@ export function createAuth(db, { secret = randomBytes(32).toString('hex'), admin
     signup({ email, password, name }) {
       email = clean(email);
       if (!/^\S+@\S+\.\S+$/.test(email) || typeof password !== 'string' || password.length < 8 ||
-          password.length > 200 || typeof name !== 'string' || !name.trim() || name.trim().length > 40)
+          password.length > 200 || typeof name !== 'string' || !name.trim() || name.trim().length > 40 || locallyAbusive(name))
         return { status: 400, error: 'Enter a name, a valid email and a password of 8+ characters' };
       if (byEmail(email)) return { status: 409, error: 'That email is already registered' };
       return { status: 201, ...session(create(email, password, name.trim(), 'fan')) };

@@ -66,7 +66,7 @@ test('extras lock but do not complete an over', () => {
 
 test('points and history stay with their match; overall adds them', () => {
   const store = new BallStore();
-  for (const id of ['demo', 'aus-eng']) {
+  for (const id of ['demo', 'match-2']) {
     assert.equal(store.features.predict(fan, id, 1, 1, '0-5', 1).status, 201);
     for (let i = 0; i < 6; i++) store.append({}, id);
   }
