@@ -4,7 +4,7 @@ import { WebSocket } from 'ws';
 
 const port = 4199;
 const child = spawn(process.execPath, ['server/src/index.js'], {
-  env: { ...process.env, PORT: String(port), BALL_DB_PATH: ':memory:', SIM_TICK_MS: '250' },
+  env: { ...process.env, PORT: String(port), BALL_DB_PATH: ':memory:', SIM_TICK_MS: '250', JWT_SECRET: 'smoke-test-only-secret-0123456789abcdef' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let socket;

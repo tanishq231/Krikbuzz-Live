@@ -18,10 +18,9 @@ export function randomDelivery(random = Math.random) {
   return { runs };
 }
 
-export function startSimulator(store, publish, interval = 2500, commentaryProvider = async () => null) {
-  const timer = setInterval(() => {
-    try {
-      const ball = store.append(randomDelivery());
+export function createBowler(store, publish, commentaryProvider = async () => null) {
+  return () => {
+    const ball = store.append(randomDelivery());
       publish(ball);
       if (ball.inningsEnded) publish(inningsSummary(store, 'demo', ball));
       Promise.resolve().then(() => commentaryProvider(ball)).then(line => {
@@ -31,10 +30,14 @@ export function startSimulator(store, publish, interval = 2500, commentaryProvid
       }).catch(() => { /* Keep the stored template when AI is unavailable. */ });
       if (ball.inningsEnded || (!ball.extras && ball.legalBalls % 6 === 0))
         publish({ type: 'leaderboard', leaderboard: store.features.leaderboard('demo') });
-    }
+    return ball;
+  };
+}
+
+export function startSimulator(bowl, interval = 2500) {
+  const timer = setInterval(() => {
+    try { bowl(); }
     catch (error) { console.error('Simulator tick failed:', error.message); }
   }, interval);
   return () => clearInterval(timer);
 }
-
-

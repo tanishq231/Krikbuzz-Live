@@ -1,6 +1,6 @@
 import { locallyAbusive } from './grounding.js';
 
-export function createModerationProvider({ key = process.env.AI_API_KEY, model = process.env.AI_MODEL || 'gemini-2.0-flash' } = {}) {
+export function createModerationProvider({ key = process.env.AI_API_KEY, model = process.env.AI_MODEL || 'gemini-3.5-flash-lite' } = {}) {
   return async text => {
     if (locallyAbusive(text)) return 'abuse';
     if (!key) return 'unavailable';

@@ -41,11 +41,27 @@ function render() {
   text('round', `Round ${match.round}`);
   text('opponent', `vs ${flags[1 - batting]} ${teams[1 - batting]}`);
   const lastBall = balls.at(-1);
+  const first = balls.filter(b => b.round === match.round && b.innings === 1).at(-1);
+  let chase = '';
+  if (first && (first.inningsEnded || match.innings === 2)) {
+    const overs = `${Math.floor(first.legalBalls / 6)}.${first.legalBalls % 6}`;
+    chase = `${teams[0]} ${first.score.runs}/${first.score.wickets} (${overs} ov). `;
+    const second = match.innings === 2;
+    const need = first.score.runs + 1 - (second ? match.score.runs : 0);
+    if (second && lastBall?.inningsEnded) chase += need <= 0 ? `${teams[1]} won by ${10 - match.score.wickets} wickets.` :
+      need === 1 ? 'Match tied.' : `${teams[0]} won by ${need - 1} runs.`;
+    else chase += `${teams[1]} need ${need} from ${120 - (second ? legal : 0)} balls.`;
+  }
+  text('result-line', chase);
+  $('result-line').hidden = !chase;
   const nextOver = Math.floor(legal / 6) + (legal % 6 || lastBall?.extras ? 2 : 1);
   text('next-over', nextOver > 20 ? 'Innings ending · Awaiting next innings' : `Innings ${match.innings} · Next over ${nextOver}`);
   const current = balls.filter(b => b.round === match.round && b.innings === match.innings);
   const last = current.at(-1);
   const over = last && !last.inningsEnded && (last.extras || last.legalBalls % 6) ? last.over : null;
+  const ended = lastBall?.inningsEnded;
+  document.dispatchEvent(new CustomEvent('next-over', { detail: { innings: ended ? 3 - lastBall.innings : match.innings, over: ended ? 1 : nextOver } }));
+  if (ended) text('next-over', `Innings ${3 - lastBall.innings} · Next over 1`);
   $('over-balls').replaceChildren(...current.filter(b => b.over === over).map(chip));
   if (!over) $('over-balls').append(node('span', 'empty', 'Ready'));
   const feed = $('feed');
@@ -88,6 +104,7 @@ function connection(label, online = false) {
   $('connection').replaceChildren(node('i'), document.createTextNode(' ' + label));
 }
 function accept(b) {
+  if (b.type === 'chat' || b.type === 'summary') { document.dispatchEvent(new CustomEvent('feed', { detail: b })); return; }
   if (b.type === 'commentary') {
     const found = balls.find(x => x.seq === b.seq);
     if (found) { found.commentary = b.commentary; render(); }
@@ -99,7 +116,7 @@ function accept(b) {
   balls.push(b); lastSeq = b.seq;
   match = { ...match, round: b.round, innings: b.innings, score: b.score, legalBalls: b.legalBalls, runRate: b.runRate };
   render(); save();
-  if (changedRound) { selectedRound = null; $('result-line').hidden = true; }
+  if (changedRound) { selectedRound = null; }
   if (!$('scorecard').hidden || b.inningsEnded || changedRound || b.innings === 2 && b.legalBalls === 1)
     loadScorecard();
 }
@@ -112,14 +129,6 @@ async function loadScorecard() {
     if (!res.ok) throw Error();
     const card = await res.json();
     if (request !== cardRequest) return;
-    const current = selectedRound === null || card.round === match?.round;
-    if (current) {
-      const first = card.innings[0], second = card.innings[1];
-      const lines = card.innings.map(i => `${i.team} ${i.score.runs}/${i.score.wickets}${i.complete ? ' (finished)' : ''}`);
-      const result = card.result || (first?.complete ? `Target ${card.target}` : '');
-      text('result-line', [...lines, result].filter(Boolean).join(' · '));
-      $('result-line').hidden = !lines.length;
-    }
     if ($('scorecard').hidden) return;
     $('round-select').replaceChildren(...card.rounds.map(round => {
       const option = node('option', '', `Round ${round}`);

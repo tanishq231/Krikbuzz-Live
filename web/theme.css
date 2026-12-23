@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap');
+:root{font-family:Barlow,system-ui,sans-serif;background:#e9efe4;color:#14241c;--green:#1d5c3a}
+h1,h2,.score,.score-stats strong,.brand,.chip{font-family:'Barlow Condensed',Impact,sans-serif}
+.eyebrow,.header-caption,.small-label,.intro{display:none}
+.scoreboard{background:#12241b;border:8px solid #6b4a2b;border-radius:6px;box-shadow:none}
+.score{color:#ffd23f;font-size:clamp(72px,22vw,128px);letter-spacing:0}
+.live-pill{background:#c8321f;color:#fff}.live-pill i{background:#fff}
+.score-stats strong{font-size:28px;color:#ffd23f}
+.card{border-radius:6px;box-shadow:none}
+.tabs{position:sticky;top:0;background:#e9efe4;z-index:2;padding:6px 0;overflow-x:auto}
+.chip{border-radius:50%;width:36px;height:36px;display:inline-grid;place-items:center;font-size:18px;flex:none}
+.chip.boundary{background:#ffd23f;color:#14241c}.chip.wicket{background:#c8321f;color:#fff}
+.fan-form{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fan-form input{flex:1;min-width:150px;min-height:46px;padding:0 12px;font:inherit;border:2px solid #9aab9e;border-radius:4px}
+.fan-form button,.buckets button,#logout{min-height:46px;padding:0 18px;font:600 16px Barlow,sans-serif;background:var(--green);color:#fff;border:0;border-radius:4px;cursor:pointer}
+button:disabled{opacity:.45}
+#account,#summary{margin:14px 0;padding:12px;background:#fff;border-radius:6px}
+#messages{list-style:none;padding:0;max-height:320px;overflow:auto}#messages li{padding:8px 0;border-bottom:1px solid #dce5dc;overflow-wrap:anywhere}#messages b{margin-right:8px}
+#answer{font:600 24px 'Barlow Condensed',sans-serif}
+#result-line{font:600 22px 'Barlow Condensed',sans-serif;color:#fff}
+#thread{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+#thread li{max-width:85%;padding:10px 14px;border-radius:14px;overflow-wrap:anywhere}
+#thread .bot{align-self:flex-start;background:#e9efe4;color:#14241c}#thread .me{align-self:flex-end;background:#1d5c3a;color:#fff}
+#thread small{display:block;margin-top:4px;opacity:.75}
+.suggest button{background:#fff;color:#1d5c3a;border:2px solid #1d5c3a}

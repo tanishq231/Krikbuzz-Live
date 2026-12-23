@@ -1,5 +1,5 @@
-const CACHE = 'krikbuzz-shell-v1';
-const SHELL = ['/', '/style.css', '/client.js'];
+const CACHE = 'krikbuzz-shell-v3';
+const SHELL = ['/', '/style.css', '/client.js', '/fan.js', '/theme.css'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();

@@ -1,5 +1,5 @@
  // AI is optional. Generated text never supplies scorecard numbers to Ask.
-export function createCommentaryProvider({ key = process.env.AI_API_KEY, model = process.env.AI_MODEL || 'gemini-2.0-flash' } = {}) {
+export function createCommentaryProvider({ key = process.env.AI_API_KEY, model = process.env.AI_MODEL || 'gemini-3.5-flash-lite' } = {}) {
   if (!key) return async () => null;
   return async ball => {
     const prompt = `Write one short cricket commentary line using only these delivery facts. Do not add statistics or events. ${JSON.stringify({

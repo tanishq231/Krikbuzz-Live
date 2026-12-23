@@ -115,3 +115,9 @@ chat submission helper that publishes accepted messages. Without a key or
 when the provider fails, the local word list remains active. The helper still
 needs a connected fan submission route. `tests/moderation.test.js` checks
 blocking, fallback and publication with a simulated classifier.
+
+## Sign-in and fan features (supersedes the "unfinished" notes above)
+
+Signup, login (HS256 JWT, 24 hours, scrypt password hashes), fan/admin roles, predictions, chat and Ask are connected.
+Set `JWT_SECRET` (32+ random characters) before `npm start`; set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the admin.
+Still open: PostgreSQL is not used (SQLite), no login rate limit, wicket push and voice Ask are not built.

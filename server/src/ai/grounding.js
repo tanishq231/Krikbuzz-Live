@@ -8,6 +8,12 @@ export function answerQuestion(store, matchId, question) {
   const q = question.toLowerCase().trim();
   const balls = store.balls(matchId).filter(b => b.round === state.round && b.innings === state.innings);
   const reply = (answer, supporting = []) => ({ answer, supporting: supporting.map(b => b.seq) });
+  if (/(first|1st) innings|india.*score|pakistan.*score/.test(q)) {
+    const number = /pakistan/.test(q) && !/(first|1st) innings/.test(q) ? 2 : 1;
+    const innings = store.balls(matchId).filter(b => b.round === state.round && b.innings === number);
+    const last = innings.at(-1);
+    return last ? reply(`${teams[number - 1].name}: ${last.score.runs}/${last.score.wickets} after ${Math.floor(last.legalBalls / 6)}.${last.legalBalls % 6} overs.`, innings) : reply(unsupported);
+  }
   if (!balls.length) return reply(unsupported);
   if (/top scorer|highest.*scor|most runs/.test(q)) {
     const scores = new Map();

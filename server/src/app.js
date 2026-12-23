@@ -1,22 +1,38 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { handlePost } from './api.js';
+import { createAuth } from './auth/auth.js';
+import { createModerationProvider } from './ai/moderation.js';
+import { createInterpreter } from './ai/intent.js';
 import { matchCard } from './simulator/simulator.js';
 import { scorecardFor } from './scoring/scorecard.js';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/fan.js', ['fan.js', 'text/javascript; charset=utf-8']],
+  ['/theme.css', ['theme.css', 'text/css; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
 ]);
 
-export function createApp(store) {
+export function createApp(store, options = {}) {
+  const deps = { store, interpret: options.interpret ?? createInterpreter(), auth: options.auth ?? createAuth(store.db), moderate: options.moderate ?? createModerationProvider(),
+    publish: options.publish ?? (() => {}), bowl: options.bowl ?? (() => store.append({ runs: 1 })) };
   return createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const send = (status, body) => {
       response.writeHead(status, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify(body));
     };
+    if (request.method === 'POST') {
+      handlePost(request, url.pathname, deps).then(([status, body]) => send(status, body))
+        .catch(error => { console.error('Request failed:', error.message); send(500, { error: 'Server error' }); });
+      return;
+    }
+    const chat = /^\/api\/matches\/([^/]+)\/chat$/.exec(url.pathname);
+    if (request.method === 'GET' && chat) return send(200, { messages: store.db.prepare(
+      'SELECT id, name, text FROM messages WHERE match_id = ? ORDER BY id DESC LIMIT 50').all(chat[1]).reverse() });
     const asset = assets.get(url.pathname);
     if (request.method === 'GET' && asset) {
       const body = readFileSync(new URL(`../../web/${asset[0]}`, import.meta.url));
