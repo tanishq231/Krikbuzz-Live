@@ -1,129 +1,143 @@
 # Krikbuzz Live
 
-A cricket match centre under construction. Phase 2 implements a simulated demo match and its live feed.
+A real-time cricket match centre: live scores, ball-by-ball feed, over predictions, leaderboard, fan chat and "Ask the match". All matches are simulated and are not real match data.
 
-## Run
+## Features
 
-Use Node.js 22.13 or later. Run `npm install`, then `npm start`.
-The API listens on port 4000 by default. The simulator emits a delivery every 2.5 seconds.
-The local SQLite database is stored in `data/krikbuzz.sqlite`. Node 22 may print an experimental SQLite warning.
+- Sign up and log in, with `fan` and `admin` roles checked on the server.
+- Four simulated T20 matches that loop forever. The main one has id `demo`.
+- Live scoreboard, scorecard, runs-per-over graph, results, points table and rankings.
+- WebSocket updates, with replay of missed balls after a reconnect.
+- Predictions for the next over, with per-match and overall leaderboards.
+- Match chat with a rate limit and abuse filtering.
+- Commentary, question answering and innings summaries, with optional Gemini support.
+- English and Hindi commentary. Hindi lines are built-in templates.
 
-- `GET /api/health` returns the service health.
-- `GET /api/matches` lists the demo match.
-- `GET /api/matches/demo/balls?since=12` returns deliveries after sequence 12.
-- Connect to `/ws?matchId=demo&since=12` to replay missed deliveries and receive live ones.
+## Stack
 
-## Checks
+Node.js, native `node:http`, `ws`, SQLite (`node:sqlite`) and plain HTML, CSS and JavaScript. No build step.
 
-Run `npm test` for scoring and HTTP replay tests.
-After installing dependencies, run `node scripts/load.js` for the local 50-client delivery check.
+## Run locally
 
-## Files
+Requires Node.js 22.13 or later.
 
-- `server/src/app.js` handles HTTP routes.
-- `server/src/index.js` starts the service, database and simulator.
-- `server/src/scoring/cricket.js` applies deliveries, strike changes and innings transitions.
-- `server/src/simulator/store.js` saves deliveries and match state together.
-- `server/src/simulator/simulator.js` chooses deliveries and runs the timer.
-- `server/src/realtime/hub.js` replays stored balls and broadcasts new ones.
-- `tests/health.test.js` checks HTTP responses and ordered replay.
-- `tests/scoring.test.js` checks extras, strike and innings transitions.
-- `scripts/load.js` measures delivery to 50 local WebSocket clients.
-
-## Design and limits
-
-Sequences continue across rounds. Replay and publication run on the same Node event loop, so a simulator tick cannot interleave with the synchronous replay loop. Clients should reconnect with their last received sequence.
-
-This version uses SQLite for local persistence and a single server process. PostgreSQL, authentication, predictions, chat, AI and the web interface remain unfinished. The WebSocket dependency must be installed before starting the full service.
-
-## Phase 3 progress
-
-`server/src/predictions/features.js` stores fan picks and chat messages, calculates points and applies the rolling chat limit. Ball insertion settles completed or shortened overs in the same transaction. The public leaderboard is available at `GET /api/matches/demo/leaderboard`.
-
-`tests/features.test.js` checks bucket scoring, locks, duplicate picks and chat limits.
-
-Phase 3 remains incomplete. The prediction and chat methods require a verified internal fan identity. The sign-in system from Phase 1 is still missing, so the HTTP submission endpoints and chat broadcasting are not connected. AI moderation is planned for Phase 4.
-
-## Phase 4 progress
-
-- `server/src/ai/grounding.js` answers supported questions using stored deliveries, generates three innings highlights and checks a local word list.
-- `server/src/ai/commentary.js` optionally requests a short Gemini commentary line. Set `AI_API_KEY` and optionally `AI_MODEL` in the process environment to enable it. Without a key, the delivery template remains in use.
-- The simulator publishes summaries at innings end and requests commentary asynchronously.
-- `tests/ai.test.js` checks grounded answers, refusals, summaries and local moderation.
-
-The Ask HTTP endpoint and AI chat moderation remain unconnected. Fan authentication and the submission routes are still unfinished. Live Gemini calls have not been verified.
-
-## Phase 5 dashboard
-
-Run `npm start` and open [the match centre](http://localhost:4000/).
-Restart the server after changing server files. The dashboard shows live deliveries,
-a runs-per-over graph, English/Hindi template commentary and the public leaderboard.
-
-- `web/index.html` defines the page and sections.
-- `web/style.css` styles the mobile-first layout and keyboard focus.
-- `web/client.js` renders scores, reconnects the feed and saves a local snapshot.
-- `web/sw.js` caches the page shell for offline viewing.
-- `tests/dashboard.test.js` checks that the page and assets are served.
-
-The Predict, Chat and Ask screens show their current availability. Their submission
-flows still require the missing fan authentication and API integration.
-
-Run `npm test` for automated checks. Browser-based phone and keyboard verification
-remains outstanding because the test browser could not reach the local service.
-
-## Phase 6 verification and hosting
-
-Run `npm test`, `node scripts/load.js` and `node scripts/smoke.js`.
-The smoke check starts a fresh instance on port 4199 with an in-memory database.
-The reconnect test checks that replayed balls arrive before the next live ball.
-
-### Container
-
-The Dockerfile builds the API and dashboard into one service.
-
-```powershell
-docker build -t krikbuzz-live .
-docker run --rm -p 4000:4000 -v krikbuzz-data:/app/data krikbuzz-live
+```bash
+npm install
+cp .env.example .env      # Windows: copy .env.example .env
 ```
 
-Open `http://localhost:4000/`. The named volume preserves SQLite data across
-container restarts. Run only one instance because each instance starts a simulator.
+Generate a secret and put it in `.env` as `JWT_SECRET`:
 
-### Public hosting
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-Choose an always-on container host with a persistent disk. Build from the
-Dockerfile, route the host's port to the service, and mount the disk at
-`/app/data`. Set `BALL_DB_PATH` to a file on that disk. Set `PORT` to the
-port required by the host. Set optional AI settings through the host's environment
-configuration. The app reads environment variables directly.
+Then start the server and open http://localhost:4000:
 
-Once deployed, open the public URL in a signed-out phone browser. Check the
-score updates, reconnect after toggling airplane mode, and verify
-`/api/health` returns `{"status":"ok"}`.
+```bash
+npm start
+```
 
-### Submission status
+Node may print a warning that SQLite is experimental.
 
-No public host or deployment URL has been configured. Container build verification
-requires a running Docker engine. Fan authentication, submission endpoints, AI
-chat moderation and the complete Ask interface remain unfinished. These are
-required before the full specification can be considered complete.
+## Settings
 
-### Moderation follow-up
+| Variable | Default | Purpose |
+|---|---|---|
+| `JWT_SECRET` | none, **required** | Signs login tokens. At least 32 characters. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | none | Creates the admin account at startup if that email is not registered. |
+| `PORT` | `4000` | Server port. |
+| `BALL_DB_PATH` | `data/krikbuzz.sqlite` | Database file. Its folder must exist (`data/` is created for you). |
+| `SIM_TICK_MS` | `2500` | Time between balls in milliseconds. Keep it at 3000 or less. |
+| `KEEP_MATCHES` | `20` | Past matches of balls kept per fixture. `0` keeps all. |
+| `AI_API_KEY` | none | Gemini API key. Without it, the built-in fallbacks are used. |
+| `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model. |
+| `AI_COMMENTARY_DAILY` | `300` | Maximum commentary calls per day. |
+| `AI_COMMENTARY_BATCH` | `4` | Balls per commentary call. |
+| `AI_DEBUG` | off | Set to `1` to log AI replies and failures. |
 
-`server/src/ai/moderation.js` adds an optional Gemini content classifier and a
-chat submission helper that publishes accepted messages. Without a key or
-when the provider fails, the local word list remains active. The helper still
-needs a connected fan submission route. `tests/moderation.test.js` checks
-blocking, fallback and publication with a simulated classifier.
+## API
 
-## Sign-in and fan features (supersedes the "unfinished" notes above)
+Send JSON bodies (up to 4 KB). Authenticated routes need `Authorization: Bearer <token>`. Tokens last 24 hours.
 
-Signup, login (HS256 JWT, 24 hours, scrypt password hashes), fan/admin roles, predictions, chat and Ask are connected.
-Set `JWT_SECRET` (32+ random characters) before `npm start`; set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the admin.
-Still open: PostgreSQL is not used (SQLite), no login rate limit, wicket push and voice Ask are not built.
+| Method and path | Auth | Description |
+|---|---|---|
+| `GET /api/health` | no | `{ "status": "ok" }` |
+| `POST /api/auth/signup` | no | `{email, password, name}`. Password of 8 or more characters. |
+| `POST /api/auth/login` | no | `{email, password}` |
+| `GET /api/matches` | no | Current matches. |
+| `GET /api/matches/:id/balls?since=<seq>` | no | Saved balls after `seq`. |
+| `GET /api/matches/:id/scorecard?round=<n>` | no | Scorecard. `round` is optional. |
+| `GET /api/matches/:id/predictions` | yes | Your picks, points and the open over. |
+| `POST /api/matches/:id/predictions` | yes | `{innings, over, bucket}`, bucket `0-5`, `6-10` or `11+`. |
+| `GET /api/matches/:id/leaderboard` | no | Points for one match. |
+| `GET /api/leaderboard` | no | Points across all matches. |
+| `GET /api/matches/:id/chat` | no | Last 50 messages. |
+| `POST /api/matches/:id/chat` | yes | `{text}`, 1 to 500 characters. `422` if blocked, `429` if too fast. |
+| `POST /api/matches/:id/ask` | no | `{question}` returns `{answer, supporting}`. |
+| `POST /api/matches/:id/simulate` | admin | Bowls one ball. |
+| `GET /api/center` | no | Results, points table, rankings and squads. |
 
-## Limits and settings
+### WebSocket
 
-- `KEEP_MATCHES` (default 20) is how many matches of balls are kept for each fixture. Older ones are deleted, so replay, archives and the points table cover only kept matches. Set 0 to keep everything.
-- AI commentary runs only while someone is watching the demo match, `AI_COMMENTARY_BATCH` balls per call, up to `AI_COMMENTARY_DAILY` calls a day. Other balls use the built-in template line.
-- If the AI provider is unavailable, chat is filtered by the local word list only.
+Connect to `/ws?matchId=demo&since=<seq>`. Saved balls after `seq` arrive first, then live ones. Omitting `since` replays all kept balls.
+
+Messages have a `type`: `ball`, `commentary`, `chat`, `leaderboard` or `summary`. Only `ball` messages are replayed.
+
+## How it works
+
+**Reconnecting.** Every ball is saved with an increasing sequence number per match. The client reconnects with the last number it received. The server sends missed balls in batches of 200 and marks the socket live only once none are left. Both run on one event loop, so no ball is skipped or reordered.
+
+**Predictions.** An over locks at its first delivery, including a wide or no-ball. Each fan gets one pick per over. The right bucket scores 10 points and a neighbouring bucket scores 3.
+
+**Grounded answers.** Numbers in "Ask the match" are calculated from saved balls. Gemini is used only to map an unrecognised question to a supported one. Unsupported questions are refused.
+
+**Commentary.** Every ball gets a template line immediately. For the `demo` match, while someone is watching, Gemini lines can replace templates later. A filter rejects many unsupported claims.
+
+**Moderation.** A local word list runs first, then Gemini. If Gemini is unavailable, only the word list applies.
+
+## Tests
+
+```bash
+npm test                # unit and HTTP/WebSocket tests
+node scripts/load.js    # 50 local WebSocket clients
+node scripts/smoke.js   # starts a fresh server on port 4199
+```
+
+## Docker
+
+```bash
+docker build -t krikbuzz-live .
+docker run --rm -p 4000:4000 --env-file .env -v krikbuzz-data:/app/data krikbuzz-live
+```
+
+`.env` must contain `JWT_SECRET`. The volume keeps the database between restarts.
+
+## Deployment
+
+Use one always-on instance with a persistent disk mounted at `/app/data`. Set the variables above on the host and serve over HTTPS. Do not run several instances, because each would start its own simulator.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `server/src/index.js`, `app.js`, `api.js` | Startup and HTTP routes |
+| `server/src/auth/` | Accounts and tokens |
+| `server/src/simulator/`, `scoring/` | Ball generation, storage, cricket rules, scorecard |
+| `server/src/realtime/` | WebSocket hub |
+| `server/src/predictions/` | Picks, scoring, leaderboard, chat storage |
+| `server/src/ai/` | Commentary, answers, moderation |
+| `web/` | Browser client and service worker |
+| `tests/`, `scripts/` | Tests and checks |
+
+## Known limitations
+
+- Single server only. Redis scaling is not built.
+- No login rate limit. Password hashing blocks the server, so heavy login traffic delays live balls.
+- AI commentary covers only part of the balls because of the daily cap, and its filter can pass incorrect lines.
+- "Ask the match" can answer some "who" questions about sixes, wickets or bowlers incorrectly.
+- The offline word list misses many spellings and can block some real names.
+- Chat messages and innings summaries missed while disconnected are not replayed.
+- Leaderboards are not paginated.
+- Offline mode shows the last saved score, but not the full scorecard.
+- Push notifications, installable PWA and voice questions are not built.
