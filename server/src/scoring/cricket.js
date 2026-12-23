@@ -26,6 +26,24 @@ export function initialState(round = 1) {
   return { rosterVersion: 2, round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false };
 }
 
+// Lines use only the delivery's own facts: no invented shots, fielders or figures.
+const lines = {
+  W: ['OUT! {bo} gets rid of {ba}.', 'Gone! {ba} has to walk back.', '{bo} strikes, and {ba} is out.', 'Big wicket for {bo}!', 'That is the end of {ba}.'],
+  wide: ['Wide from {bo}.', '{bo} strays too far. Wide called.', 'A free run: wide ball.', 'The line is off, and that is a wide.'],
+  'no-ball': ['No-ball from {bo}.', '{bo} oversteps the mark. No-ball.', 'An extra run as the umpire calls no-ball.'],
+  0: ['Dot ball. {bo} keeps it tight.', 'No run for {ba}.', '{ba} cannot get it away.', 'Nothing off that one.', 'Good ball from {bo}, no run.', 'Pressure builds with a dot.'],
+  1: ['{ba} takes a single.', 'One run, and the strike changes.', 'Just a single off {bo}.', '{ba} keeps the board moving.', 'Quick single taken.'],
+  2: ['Two runs for {ba}.', 'They come back for the second.', 'Good running, two more.', '{ba} picks up a couple.'],
+  3: ['Three runs! Excellent running.', '{ba} collects three.', 'They push hard and get three.'],
+  4: ['FOUR! {ba} finds the boundary.', 'Four more for {ba}!', '{bo} is sent to the rope.', 'Boundary! {ba} is on the attack.', 'That races away for four.'],
+  5: ['Five runs off that ball!', '{ba} picks up five.'],
+  6: ['SIX! {ba} clears the rope.', 'That is huge from {ba}!', '{bo} goes the distance. Six!', 'Maximum! {ba} is in the mood.', 'Into the crowd for six.']
+};
+function describe({ batter, bowler, runs, extraType, isWicket }, pick) {
+  const options = lines[isWicket ? 'W' : extraType ?? runs];
+  return options[pick % options.length].replace('{ba}', batter).replace('{bo}', bowler);
+}
+
 // A delivery contains bat runs and, optionally, one wide or no-ball penalty.
 export function applyDelivery(previous, delivery, sides = teams) {
   const state = { ...previous };
@@ -53,8 +71,7 @@ export function applyDelivery(previous, delivery, sides = teams) {
   const ended = state.wickets >= 10 || state.legal >= 120 ||
     (innings === 2 && state.runs >= state.target);
   if (ended) state.finished = true;
-  const commentary = isWicket ? 'Wicket falls!' : extraType ? extraType + ' called.' :
-    runs === 4 ? 'Four runs!' : runs === 6 ? 'Six runs!' : runs === 0 ? 'Dot ball.' : runs === 1 ? 'Single taken.' : runs + ' runs.';
+  const commentary = describe({ batter, bowler, runs, extraType, isWicket }, state.legal * 5 + state.runs + over);
   return { state, event: { innings, over, ball, batter, bowler, runs, extras, extraType, isWicket,
     score, legalBalls: state.legal, runRate: state.legal ? Number((state.runs * 6 / state.legal).toFixed(2)) : 0,
     inningsEnded: ended, commentary } };

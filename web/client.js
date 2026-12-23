@@ -15,9 +15,22 @@ function renderLineups() {
   });
   $('lineups').replaceChildren(...cards);
 }
-const hi = b => b.isWicket ? 'विकेट गिर गया!' : b.extraType === 'wide' ? 'वाइड गेंद।' :
-  b.extraType === 'no-ball' ? 'नो बॉल।' : b.runs === 4 ? 'शानदार चौका!' :
-  b.runs === 6 ? 'ज़बरदस्त छक्का!' : b.runs === 0 ? 'कोई रन नहीं।' : b.runs === 1 ? 'एक रन लिया।' : `${b.runs} रन बने।`;
+const hindiLines = {
+  W: ['आउट! {bo} ने {ba} को चलता किया।', '{ba} पवेलियन लौट रहे हैं।', '{bo} को बड़ी सफलता!'],
+  wide: ['{bo} की वाइड गेंद।', 'लाइन से भटके {bo}, वाइड।'],
+  'no-ball': ['{bo} की नो बॉल।', 'अंपायर का इशारा, नो बॉल।'],
+  0: ['कोई रन नहीं।', '{bo} की कसी हुई गेंद।', '{ba} रन नहीं निकाल पाए।', 'डॉट गेंद से दबाव बढ़ा।'],
+  1: ['{ba} ने एक रन लिया।', 'सिंगल से स्ट्राइक बदली।', 'तेज़ी से एक रन पूरा।'],
+  2: ['{ba} को दो रन।', 'अच्छी दौड़, दो रन पूरे।'],
+  3: ['शानदार दौड़, तीन रन!', '{ba} ने तीन रन बटोरे।'],
+  4: ['चौका! {ba} का कमाल।', 'गेंद सीमा रेखा के पार!', '{bo} की गेंद पर चार रन।'],
+  5: ['इस गेंद पर पाँच रन!'],
+  6: ['छक्का! {ba} का ज़ोरदार प्रहार।', 'गेंद दर्शकों के बीच!', '{ba} ने {bo} को छक्का जड़ा।']
+};
+const hi = b => {
+  const options = hindiLines[b.isWicket ? 'W' : b.extraType ?? b.runs];
+  return options[b.seq % options.length].replace('{ba}', b.batter).replace('{bo}', b.bowler);
+};
 function text(id, value) { $(id).textContent = value; }
 function node(tag, className, value) {
   const el = document.createElement(tag);
