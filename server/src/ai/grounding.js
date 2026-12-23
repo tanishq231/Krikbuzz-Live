@@ -1,11 +1,11 @@
-import { teamsFor } from '../scoring/cricket.js';
+import { namesFor, sidesOf } from '../scoring/cricket.js';
 const unsupported = "The match data can't answer that.";
 
 export function answerQuestion(store, matchId, question) {
   if (typeof question !== 'string' || !question.trim() || question.length > 500) return { error: 'Invalid question' };
   const state = store.state(matchId);
   if (!state) return { error: 'Unknown match' };
-  const teams = teamsFor(matchId);
+  const teams = sidesOf(state.teams ?? namesFor(matchId));
   const q = question.toLowerCase().trim();
   const balls = store.balls(matchId).filter(b => b.round === state.round && b.innings === state.innings);
   const reply = (answer, supporting = []) => ({ answer, supporting: supporting.map(b => b.seq) });

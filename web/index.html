@@ -7,6 +7,7 @@
   <title>Krikbuzz Live — Match centre</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/fan.js"></script>
+  <script type="module" src="/pages.js"></script>
   <script type="module" src="/client.js"></script>
 </head>
 <body>
@@ -16,16 +17,20 @@
     <span id="who"></span>
     <button id="login-open" class="btn">Log in</button><button id="logout" class="btn ghost" hidden>Log out</button>
   </div></header>
+  <nav id="menu" aria-label="Main"><div><a href="#">Live scores</a><a href="#schedule">Schedule</a><a href="#archives">Archives</a><a href="#news">News</a><a href="#series">Series</a><a href="#teams">Teams</a><a href="#rankings">Rankings</a></div></nav>
   <dialog id="account" aria-labelledby="account-title">
-    <h2 id="account-title">Log in or sign up</h2>
+    <button class="close" type="button" id="account-close" aria-label="Close">×</button>
+    <p class="auth-brand">Krikbuzz <b>Live</b></p>
+    <h2 id="account-title">Welcome back</h2>
+    <p id="account-sub">Log in to predict overs and join the chat.</p>
     <form id="account-form" class="stack">
-      <input name="name" aria-label="Name (only to sign up)" placeholder="Name (only to sign up)" autocomplete="nickname">
-      <input name="email" type="email" aria-label="Email" placeholder="Email" required autocomplete="email">
-      <input name="password" type="password" aria-label="Password" placeholder="Password (8+ characters)" required autocomplete="current-password">
-      <p id="account-status" role="status"></p>
-      <button class="btn" value="login">Log in</button><button class="btn ghost" value="signup">Create account</button>
-      <button class="link" type="button" id="account-close">Close</button>
+      <label id="name-field" hidden>Name<input name="name" autocomplete="nickname" maxlength="40"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<span class="password"><input name="password" id="password" type="password" required autocomplete="current-password"><button type="button" id="reveal" aria-pressed="false">Show</button></span></label>
+      <p id="account-status" role="alert"></p>
+      <button class="btn" id="account-submit">Log in</button>
     </form>
+    <p class="switch"><span id="switch-text">New to Krikbuzz?</span> <button type="button" id="switch">Create an account</button></p>
   </dialog>
   <main class="shell">
     <nav id="matches" aria-label="Live matches"></nav>
@@ -45,19 +50,20 @@
       <div class="live-grid">
         <aside class="side"><article class="card"><h2>At the crease</h2><div id="crease"></div></article><article class="card"><h2>Top batters</h2><div id="batters"></div></article><article class="card"><h2>Top bowlers</h2><div id="bowlers"></div></article></aside>
         <article class="card feed-card">
-          <div class="card-head"><div><h2>Ball by ball</h2></div><select id="language" aria-label="Commentary language"><option value="en">English</option><option value="hi">Hindi</option></select></div>
+          <div class="card-head"><div><h2>Ball by ball</h2></div><div id="language" role="group" aria-label="Commentary language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button></div></div>
           <div class="over-strip"><span>This over</span><div id="over-balls" class="chips"></div></div>
-          <div id="feed"><p class="empty">Waiting for the first delivery…</p></div>
+          <div id="feed" tabindex="0" role="region" aria-label="Commentary"><p class="empty">Waiting for the first delivery…</p></div>
         </article>
+        <aside class="side">
         <article class="card graph-card">
           <div class="card-head"><div><h2>Runs per over</h2></div></div>
           <div id="graph" class="graph"><p class="empty">The graph appears as balls are bowled.</p></div>
           <div class="legend"><span><i></i> Runs</span><span><i></i> Wicket</span></div>
         </article>
-        <article class="card lineup-card">
-          <div class="card-head"><div><h2>Playing XI</h2></div></div>
+        <details class="card lineup-card"><summary>Playing XI</summary>
           <div id="lineups" class="lineups"><p class="empty">Loading lineups…</p></div>
-        </article>
+        </details>
+        </aside>
       </div>
     </section>
     <section id="scorecard" class="panel card" hidden><h2>Scorecard</h2>
@@ -68,6 +74,7 @@
     <section id="ranks" class="panel card" hidden><h2>Leaderboard</h2><div id="rank-list" role="status">Loading ranks…</div></section>
     <section id="chat" class="panel card" hidden><h2>Match chat</h2><ul id="messages" aria-live="polite"></ul><form id="chat-form" class="row"><input id="chat-text" aria-label="Message" placeholder="Say something about the match" maxlength="500" required><button class="btn">Send</button></form><p id="chat-status" role="status"></p></section>
     <section id="ask" class="panel card" hidden><h2>Ask the match</h2><ul id="thread" aria-live="polite"><li class="bot">Ask me about this match. I answer only from saved balls.</li></ul><div class="row suggest"><button type="button">Who is the top scorer?</button><button type="button">What is the run rate?</button><button type="button">What happened in the last over?</button><button type="button">First innings score?</button></div><form id="ask-form" class="row"><input id="question" aria-label="Your question" placeholder="Type your question" maxlength="500" required><button class="btn">Ask</button></form></section>
+    <section id="page" hidden></section>
     <footer>T20 World Series. A simulation, not real match data.</footer>
   </main>
 </body>

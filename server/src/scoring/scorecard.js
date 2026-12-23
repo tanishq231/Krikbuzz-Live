@@ -1,4 +1,4 @@
-import { teams, teamsFor } from './cricket.js';
+import { teams, namesFor, sidesOf } from './cricket.js';
 
 export function buildScorecard(balls, round, sides = teams) {
   const legacy = balls.some(b => b.batter === 'Arjun Rao' || b.batter === 'Aarav Kapoor');
@@ -51,5 +51,5 @@ export function scorecardFor(store, id, requestedRound) {
   if (!rounds.includes(state.round)) rounds.unshift(state.round);
   const round = requestedRound ?? state.round;
   if (!rounds.includes(round)) return null;
-  return { ...buildScorecard(all.filter(b => b.round === round), round, teamsFor(id)), rounds };
+  return { ...buildScorecard(all.filter(b => b.round === round), round, sidesOf(all.find(b => b.round === round)?.teams ?? state.teams ?? namesFor(id))), rounds };
 }

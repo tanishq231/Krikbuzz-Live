@@ -23,17 +23,45 @@ async function run(status, task) {
   try { $(status).textContent = await task() || ''; }
   catch (error) { $(status).textContent = error.message || 'Could not connect. Try again.'; }
 }
-$('account-form').addEventListener('submit', e => {
+let signup = false;
+const field = name => $('account-form').elements[name];
+function showPassword(show) {
+  $('password').type = show ? 'text' : 'password';
+  $('reveal').textContent = show ? 'Hide' : 'Show';
+  $('reveal').setAttribute('aria-pressed', show);
+}
+function setMode(value) {
+  signup = value;
+  $('account-title').textContent = signup ? 'Create your account' : 'Welcome back';
+  $('account-sub').textContent = signup ? 'It takes a few seconds to join the match.' : 'Log in to predict overs and join the chat.';
+  $('name-field').hidden = !signup;
+  field('name').required = signup;
+  field('password').autocomplete = signup ? 'new-password' : 'current-password';
+  field('password').minLength = signup ? 8 : 0;
+  field('password').placeholder = signup ? 'At least 8 characters' : 'Your password';
+  $('account-submit').textContent = signup ? 'Create account' : 'Log in';
+  $('switch-text').textContent = signup ? 'Already have an account?' : 'New to Krikbuzz?';
+  $('switch').textContent = signup ? 'Log in' : 'Create an account';
+  $('account-status').textContent = '';
+}
+$('account-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const action = e.submitter?.value || 'login';
-  run('account-status', async () => {
-    setSession(await post(`/api/auth/${action}`, Object.fromEntries(new FormData(e.target))));
+  const button = $('account-submit');
+  button.disabled = true;
+  button.textContent = 'Please wait…';
+  await run('account-status', async () => {
+    setSession(await post(`/api/auth/${signup ? 'signup' : 'login'}`, Object.fromEntries(new FormData(e.target))));
     e.target.reset();
     $('account').close();
   });
+  button.disabled = false;
+  button.textContent = signup ? 'Create account' : 'Log in';
 });
-$('login-open').onclick = () => $('account').showModal();
+$('switch').onclick = () => setMode(!signup);
+$('reveal').onclick = () => showPassword($('password').type === 'password');
+$('login-open').onclick = () => { setMode(false); showPassword(false); $('account').showModal(); };
 $('account-close').onclick = () => $('account').close();
+setMode(false);
 $('logout').onclick = () => setSession(null);
 for (const button of document.querySelectorAll('[data-bucket]')) button.onclick = () => run('pick-status', async () => {
   if (!session) { $('account').showModal(); return 'Log in to save your pick.'; }
@@ -99,7 +127,7 @@ async function loadMatches() {
       const card = el('a', '', 'match');
       card.href = `/?match=${m.id}`;
       if (m.id === matchId) card.setAttribute('aria-current', 'page');
-      card.append(el('small', 'Live, T20'));
+      card.append(el('small', `Match ${m.matchNo}, live`));
       [m.teamA, m.teamB].forEach((team, i) => {
         const line = el('span', team);
         const score = m.innings === i + 1 ? `${m.runs}/${m.wickets}` : i === 0 ? `${m.target - 1}` : 'Yet to bat';

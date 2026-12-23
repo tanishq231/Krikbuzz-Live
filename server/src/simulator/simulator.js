@@ -1,13 +1,13 @@
 import { inningsSummary } from '../ai/grounding.js';
-import { teamsFor } from '../scoring/cricket.js';
+import { namesFor, sidesOf } from '../scoring/cricket.js';
 
 export function matchCard(store, id = 'demo') {
   const state = store.state(id);
   const last = store.last(id);
-  const teams = teamsFor(id);
+  const teams = sidesOf(state.teams ?? namesFor(id));
   return { id, teamA: teams[0].name, teamB: teams[1].name,
     rosters: teams.map(team => team.players), status: 'live', ...state,
-    seq: last?.seq ?? 0, runRate: state.legal ? Number((state.runs * 6 / state.legal).toFixed(2)) : 0 };
+    seq: last?.seq ?? 0, matchNo: store.matchNo(id), runRate: state.legal ? Number((state.runs * 6 / state.legal).toFixed(2)) : 0 };
 }
 
 export function randomDelivery(random = Math.random) {

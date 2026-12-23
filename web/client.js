@@ -15,9 +15,9 @@ function renderLineups() {
   });
   $('lineups').replaceChildren(...cards);
 }
-const hi = b => b.isWicket ? 'Wicket gir gaya!' : b.extraType === 'wide' ? 'Wide ball.' :
-  b.extraType === 'no-ball' ? 'No ball.' : b.runs === 4 ? 'Shaandaar chauka!' :
-  b.runs === 6 ? 'Zabardast chhakka!' : b.runs === 0 ? 'Dot ball.' : `${b.runs} run bane.`;
+const hi = b => b.isWicket ? 'विकेट गिर गया!' : b.extraType === 'wide' ? 'वाइड गेंद।' :
+  b.extraType === 'no-ball' ? 'नो बॉल।' : b.runs === 4 ? 'शानदार चौका!' :
+  b.runs === 6 ? 'ज़बरदस्त छक्का!' : b.runs === 0 ? 'कोई रन नहीं।' : b.runs === 1 ? 'एक रन लिया।' : `${b.runs} रन बने।`;
 function text(id, value) { $(id).textContent = value; }
 function node(tag, className, value) {
   const el = document.createElement(tag);
@@ -67,12 +67,14 @@ function render() {
   const feed = $('feed');
   feed.replaceChildren();
   if (!current.length) feed.append(node('p', 'empty', 'Waiting for the first delivery…'));
-  for (const b of [...current].reverse().slice(0, 30)) {
+  for (const b of [...current].reverse().slice(0, 60)) {
     const row = node('div', 'delivery');
     row.append(node('span', 'when', `${b.over - 1}.${b.ball}`));
     const detail = node('div');
-    detail.append(node('p', '', $('language').value === 'hi' ? hi(b) : b.commentary),
-      node('small', '', `${b.bowler} to ${b.batter}`));
+    const hindi = $('language').value === 'hi';
+    detail.lang = hindi ? 'hi' : 'en';
+    detail.append(node('p', '', hindi ? hi(b) : b.commentary),
+      node('small', '', hindi ? `गेंदबाज़: ${b.bowler}, बल्लेबाज़: ${b.batter}` : `${b.bowler} to ${b.batter}`));
     row.append(detail, chip(b));
     feed.append(row);
   }
@@ -136,6 +138,8 @@ function accept(b) {
   if (b.type === 'leaderboard') { if (!$('ranks').hidden) loadRanks(); return; }
   if (b.type !== 'ball' || b.seq <= lastSeq) return;
   const changedRound = match?.round !== b.round;
+  // A new match has new teams and lineups.
+  if (match && changedRound) { location.reload(); return; }
   balls.push(b); lastSeq = b.seq;
   match = { ...match, round: b.round, innings: b.innings, score: b.score, legalBalls: b.legalBalls, runRate: b.runRate };
   render(); save();

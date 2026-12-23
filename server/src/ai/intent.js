@@ -1,11 +1,11 @@
-import { fixtures } from '../scoring/cricket.js';
+import { squads } from '../scoring/cricket.js';
 
 const intents = ['top scorer', 'current batters', 'best bowler', 'run rate', 'extras', 'target',
   'last ball', 'last over', 'wickets', 'score', 'first innings score'];
 
 // The model only chooses a known question. Numbers always come from the database.
 export function createInterpreter({ key = process.env.AI_API_KEY, model = process.env.AI_MODEL || 'gemini-3.5-flash-lite' } = {}) {
-  const allowed = [...intents, ...Object.values(fixtures).flat().flatMap(t => t.players.map(name => `${name} runs`))];
+  const allowed = [...intents, ...squads.flatMap(t => t.players.map(name => `${name} runs`))];
   return async question => {
     if (!key) return null;
     try {

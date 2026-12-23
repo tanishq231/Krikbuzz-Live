@@ -13,6 +13,14 @@ export const fixtures = {
     { name: 'Sri Lanka', players: ['Pathum Nissanka', 'Kusal Mendis', 'Kusal Perera', 'Charith Asalanka', 'Kamindu Mendis', 'Dasun Shanaka', 'Wanindu Hasaranga', 'Dunith Wellalage', 'Maheesh Theekshana', 'Dushmantha Chameera', 'Matheesha Pathirana'] }],
 };
 export const teamsFor = id => fixtures[id] ?? teams;
+export const squads = [...Object.values(fixtures).flat(),
+  { name: 'Bangladesh', players: ['Tanzid Hasan', 'Parvez Hossain', 'Litton Das', 'Towhid Hridoy', 'Jaker Ali', 'Shamim Hossain', 'Mahedi Hasan', 'Rishad Hossain', 'Taskin Ahmed', 'Mustafizur Rahman', 'Tanzim Hasan'] },
+  { name: 'Afghanistan', players: ['Rahmanullah Gurbaz', 'Ibrahim Zadran', 'Sediqullah Atal', 'Darwish Rasooli', 'Azmatullah Omarzai', 'Gulbadin Naib', 'Mohammad Nabi', 'Rashid Khan', 'Noor Ahmad', 'Mujeeb Ur Rahman', 'Fazalhaq Farooqi'] },
+  { name: 'Ireland', players: ['Paul Stirling', 'Ross Adair', 'Harry Tector', 'Lorcan Tucker', 'Curtis Campher', 'George Dockrell', 'Gareth Delany', 'Mark Adair', 'Barry McCarthy', 'Joshua Little', 'Craig Young'] },
+  { name: 'Zimbabwe', players: ['Brian Bennett', 'Tadiwanashe Marumani', 'Dion Myers', 'Sikandar Raza', 'Ryan Burl', 'Tony Munyonga', 'Tashinga Musekiwa', 'Wellington Masakadza', 'Brad Evans', 'Richard Ngarava', 'Blessing Muzarabani'] },
+];
+export const namesFor = id => teamsFor(id).map(team => team.name);
+export const sidesOf = names => names.map(name => squads.find(team => team.name === name));
 
 export function initialState(round = 1) {
   return { rosterVersion: 2, round, innings: 1, runs: 0, wickets: 0, legal: 0, striker: 0, nonStriker: 1, target: null, finished: false };
@@ -54,6 +62,6 @@ export function applyDelivery(previous, delivery, sides = teams) {
 
 export function nextState(state) {
   if (!state.finished) return state;
-  if (state.innings === 1) return { ...initialState(state.round), innings: 2, target: state.runs + 1 };
+  if (state.innings === 1) return { ...initialState(state.round), innings: 2, target: state.runs + 1, teams: state.teams, matchNo: state.matchNo };
   return initialState(state.round + 1);
 }
