@@ -4,6 +4,7 @@ import { handlePost } from './api.js';
 import { createAuth } from './auth/auth.js';
 import { createModerationProvider } from './ai/moderation.js';
 import { createInterpreter } from './ai/intent.js';
+import { fixtures } from './scoring/cricket.js';
 import { matchCard } from './simulator/simulator.js';
 import { scorecardFor } from './scoring/scorecard.js';
 
@@ -11,14 +12,13 @@ const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/fan.js', ['fan.js', 'text/javascript; charset=utf-8']],
-  ['/theme.css', ['theme.css', 'text/css; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
 ]);
 
 export function createApp(store, options = {}) {
   const deps = { store, interpret: options.interpret ?? createInterpreter(), auth: options.auth ?? createAuth(store.db), moderate: options.moderate ?? createModerationProvider(),
-    publish: options.publish ?? (() => {}), bowl: options.bowl ?? (() => store.append({ runs: 1 })) };
+    publish: options.publish ?? (() => {}), bowl: options.bowl ?? (id => store.append({ runs: 1 }, id)) };
   return createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const send = (status, body) => {
@@ -41,7 +41,7 @@ export function createApp(store, options = {}) {
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/health') return send(200, { status: 'ok' });
-    if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: [matchCard(store)] });
+    if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: Object.keys(fixtures).map(id => matchCard(store, id)) });
     const scorecard = /^\/api\/matches\/([^/]+)\/scorecard$/.exec(url.pathname);
     if (request.method === 'GET' && scorecard) {
       const raw = url.searchParams.get('round');

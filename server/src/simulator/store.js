@@ -1,6 +1,6 @@
 import { FanFeatures } from '../predictions/features.js';
 import { DatabaseSync } from 'node:sqlite';
-import { initialState, applyDelivery, nextState } from '../scoring/cricket.js';
+import { initialState, applyDelivery, nextState, fixtures, teamsFor } from '../scoring/cricket.js';
 
 export class BallStore {
   constructor(path = ':memory:') {
@@ -13,6 +13,8 @@ export class BallStore {
     `);
     this.features = new FanFeatures(this.db);
     this.db.prepare('INSERT OR IGNORE INTO match_state VALUES (?, ?)').run('demo', JSON.stringify(initialState()));
+    for (const id of Object.keys(fixtures))
+      this.db.prepare('INSERT OR IGNORE INTO match_state VALUES (?, ?)').run(id, JSON.stringify(initialState()));
     // Start a fresh round for the national-team roster while retaining old deliveries.
     const existing = this.state('demo');
     if (existing.rosterVersion !== 2) {
@@ -28,13 +30,17 @@ export class BallStore {
     return this.db.prepare('SELECT payload FROM balls WHERE match_id = ? AND seq > ? ORDER BY seq').all(id, since)
       .map(row => JSON.parse(row.payload));
   }
+  last(id) {
+    const row = this.db.prepare('SELECT payload FROM balls WHERE match_id = ? ORDER BY seq DESC LIMIT 1').get(id);
+    return row ? JSON.parse(row.payload) : null;
+  }
   append(delivery, id = 'demo') {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const prior = this.state(id);
       if (!prior) throw new Error('Unknown match');
       const current = nextState(prior);
-      const { state, event } = applyDelivery(current, delivery);
+      const { state, event } = applyDelivery(current, delivery, teamsFor(id));
       const seq = this.db.prepare('SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM balls WHERE match_id = ?').get(id).seq;
       const ball = { type: 'ball', seq, round: state.round, ...event };
       this.db.prepare('INSERT INTO balls VALUES (?, ?, ?)').run(id, seq, JSON.stringify(ball));

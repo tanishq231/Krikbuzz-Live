@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+const matchId = new URLSearchParams(location.search).get('match') || 'demo';
 let session = null, next = null;
 try { session = JSON.parse(sessionStorage.getItem('kb-session')); } catch {}
 
@@ -14,9 +15,9 @@ async function post(path, body) {
 function setSession(value) {
   session = value;
   try { value ? sessionStorage.setItem('kb-session', JSON.stringify(value)) : sessionStorage.removeItem('kb-session'); } catch {}
-  $('account-form').hidden = !!value;
+  $('login-open').hidden = !!value;
   $('logout').hidden = !value;
-  $('who').textContent = value ? `Playing as ${value.user.name}` : 'Log in to predict, chat and ask.';
+  $('who').textContent = value ? value.user.name : '';
 }
 async function run(status, task) {
   try { $(status).textContent = await task() || ''; }
@@ -25,16 +26,19 @@ async function run(status, task) {
 $('account-form').addEventListener('submit', e => {
   e.preventDefault();
   const action = e.submitter?.value || 'login';
-  run('who', async () => {
+  run('account-status', async () => {
     setSession(await post(`/api/auth/${action}`, Object.fromEntries(new FormData(e.target))));
     e.target.reset();
-    return $('who').textContent;
+    $('account').close();
   });
 });
+$('login-open').onclick = () => $('account').showModal();
+$('account-close').onclick = () => $('account').close();
 $('logout').onclick = () => setSession(null);
 for (const button of document.querySelectorAll('[data-bucket]')) button.onclick = () => run('pick-status', async () => {
+  if (!session) { $('account').showModal(); return 'Log in to save your pick.'; }
   const pick = { ...next, bucket: button.dataset.bucket };
-  await post('/api/matches/demo/predictions', pick);
+  await post(`/api/matches/${matchId}/predictions`, pick);
   return `Picked ${pick.bucket} runs for innings ${pick.innings}, over ${pick.over}.`;
 });
 const seen = new Set();
@@ -48,8 +52,9 @@ function addMessage(m) {
 }
 $('chat-form').addEventListener('submit', e => {
   e.preventDefault();
+  if (!session) { $('account').showModal(); return; }
   run('chat-status', async () => {
-    addMessage((await post('/api/matches/demo/chat', { text: $('chat-text').value })).message);
+    addMessage((await post(`/api/matches/${matchId}/chat`, { text: $('chat-text').value })).message);
     e.target.reset();
   });
 });
@@ -63,7 +68,7 @@ async function ask(question) {
   bubble('me', question);
   const reply = bubble('bot', 'Checking the scorebook…');
   try {
-    const { answer, supporting } = await post('/api/matches/demo/ask', { question });
+    const { answer, supporting } = await post(`/api/matches/${matchId}/ask`, { question });
     reply.textContent = answer;
     if (supporting.length) reply.append(el('small', `From ${supporting.length} saved deliveries`));
   } catch (error) { reply.textContent = error.message || 'Could not connect. Try again.'; }
@@ -85,5 +90,25 @@ document.addEventListener('feed', ({ detail }) => {
     $('summary').replaceChildren(el('h2', `Innings ${detail.innings} summary`), ...detail.highlights.map(h => el('p', h)));
   }
 });
-fetch('/api/matches/demo/chat').then(r => r.json()).then(d => d.messages.forEach(addMessage)).catch(() => {});
+fetch(`/api/matches/${matchId}/chat`).then(r => r.json()).then(d => d.messages.forEach(addMessage)).catch(() => {});
 setSession(session);
+async function loadMatches() {
+  try {
+    const { matches } = await (await fetch('/api/matches')).json();
+    $('matches').replaceChildren(...matches.map(m => {
+      const card = el('a', '', 'match');
+      card.href = `/?match=${m.id}`;
+      if (m.id === matchId) card.setAttribute('aria-current', 'page');
+      card.append(el('small', 'Live, T20'));
+      [m.teamA, m.teamB].forEach((team, i) => {
+        const line = el('span', team);
+        const score = m.innings === i + 1 ? `${m.runs}/${m.wickets}` : i === 0 ? `${m.target - 1}` : 'Yet to bat';
+        line.append(el('b', score));
+        card.append(line);
+      });
+      return card;
+    }));
+  } catch {}
+}
+loadMatches();
+setInterval(loadMatches, 5000);

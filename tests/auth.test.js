@@ -15,6 +15,7 @@ test('auth, roles and fan routes', async () => {
     return { status: res.status, ...await res.json() };
   };
   try {
+    assert.equal((await call('matches/demo/ask', { question: 'score?' })).status, 200);
     const fan = await call('auth/signup', { email: 'f@x.com', password: 'fan-pass-1', name: 'Priya', role: 'admin' });
     assert.equal(fan.user.role, 'fan');
     assert.equal((await call('auth/login', { email: 'f@x.com', password: 'wrong-pass' })).status, 401);

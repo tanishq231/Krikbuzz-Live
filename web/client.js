@@ -1,13 +1,13 @@
 const $ = id => document.getElementById(id);
+const matchId = new URLSearchParams(location.search).get('match') || 'demo';
 let match = null, balls = [], lastSeq = 0, socket, retry = 0, timer;
 let selectedRound = null, cardRequest = 0;
 let teams = ['India', 'Pakistan'];
-const flags = ['🇮🇳', '🇵🇰'];
 function renderLineups() {
   if (!match?.rosters) return;
   const cards = match.rosters.map((players, index) => {
     const section = node('div', 'roster');
-    section.append(node('h3', '', `${flags[index]} ${teams[index]}`));
+    section.append(node('h3', '', `${teams[index]}`));
     const list = node('ol', 'players');
     players.forEach(player => list.append(node('li', '', player)));
     section.append(list);
@@ -32,14 +32,14 @@ function chip(b) {
 function render() {
   if (!match) return;
   const batting = match.innings - 1;
-  text('team', `${flags[batting]} ${teams[batting]}`);
+  text('team', `${teams[batting]}`);
   text('score', `${match.score?.runs ?? match.runs}/${match.score?.wickets ?? match.wickets}`);
   const legal = match.legalBalls ?? match.legal ?? 0;
   text('overs', `${Math.floor(legal / 6)}.${legal % 6}`);
   text('rate', Number(match.runRate || 0).toFixed(2));
   text('innings', `${match.innings} / 2`);
   text('round', `Round ${match.round}`);
-  text('opponent', `vs ${flags[1 - batting]} ${teams[1 - batting]}`);
+  text('opponent', `vs ${teams[1 - batting]}`);
   const lastBall = balls.at(-1);
   const first = balls.filter(b => b.round === match.round && b.innings === 1).at(-1);
   let chase = '';
@@ -76,6 +76,7 @@ function render() {
     row.append(detail, chip(b));
     feed.append(row);
   }
+  side(current, last);
   const overs = new Map();
   for (const b of current) {
     const v = overs.get(b.over) || { runs: 0, wicket: false };
@@ -96,8 +97,30 @@ function render() {
     graph.append(col);
   }
 }
+function panel(id, rows) {
+  $(id).replaceChildren(...(rows.length ? rows : [['Waiting for play', '']]).map(([name, value]) => {
+    const row = node('div', 'stat');
+    row.append(node('span', '', name), node('b', '', value));
+    return row;
+  }));
+}
+function side(current, last) {
+  const bat = new Map(), bowl = new Map();
+  for (const b of current) {
+    const p = bat.get(b.batter) || { runs: 0, balls: 0, out: false };
+    p.runs += b.runs; p.balls += b.extras ? 0 : 1; p.out ||= b.isWicket;
+    bat.set(b.batter, p);
+    const w = bowl.get(b.bowler) || { runs: 0, wickets: 0 };
+    w.runs += b.runs + b.extras; w.wickets += Number(b.isWicket);
+    bowl.set(b.bowler, w);
+  }
+  const figures = ([name, p]) => [name, `${p.runs} (${p.balls})`];
+  panel('crease', [...bat].filter(([, p]) => !p.out).map(figures).concat(last ? [[`Bowling: ${last.bowler}`, `${bowl.get(last.bowler).wickets}/${bowl.get(last.bowler).runs}`]] : []));
+  panel('batters', [...bat].sort((a, b) => b[1].runs - a[1].runs).slice(0, 4).map(figures));
+  panel('bowlers', [...bowl].sort((a, b) => b[1].wickets - a[1].wickets || a[1].runs - b[1].runs).slice(0, 4).map(([name, w]) => [name, `${w.wickets}/${w.runs}`]));
+}
 function save() {
-  try { localStorage.setItem('krikbuzz-snapshot', JSON.stringify({ match, balls: balls.slice(-500) })); } catch {}
+  try { localStorage.setItem('krikbuzz-' + matchId, JSON.stringify({ match, balls: balls.slice(-500) })); } catch {}
 }
 function connection(label, online = false) {
   $('connection').classList.toggle('online', online);
@@ -125,7 +148,7 @@ async function loadScorecard() {
   const request = ++cardRequest;
   try {
     const query = selectedRound ? `?round=${selectedRound}` : '';
-    const res = await fetch('/api/matches/demo/scorecard' + query);
+    const res = await fetch(`/api/matches/${matchId}/scorecard` + query);
     if (!res.ok) throw Error();
     const card = await res.json();
     if (request !== cardRequest) return;
@@ -168,7 +191,7 @@ async function loadScorecard() {
 }
 function connect() {
   clearTimeout(timer);
-  socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?matchId=demo&since=${lastSeq}`);
+  socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?matchId=${matchId}&since=${lastSeq}`);
   socket.onopen = () => { retry = 0; connection('Live connected', true); $('notice').hidden = true; };
   socket.onmessage = e => { try { accept(JSON.parse(e.data)); } catch { connection('Feed error'); } };
   socket.onclose = () => {
@@ -181,11 +204,11 @@ function connect() {
 }
 async function loadRanks() {
   try {
-    const res = await fetch('/api/matches/demo/leaderboard');
+    const res = await fetch(`/api/matches/${matchId}/leaderboard`);
     if (!res.ok) throw Error();
     const { leaderboard } = await res.json();
     $('rank-list').replaceChildren(...(leaderboard.length ? leaderboard.map(r =>
-      node('div', 'rank-row', `#${r.rank}  ·  ${r.name} — ${r.points} pts`)) :
+      node('div', 'rank-row', `${r.rank}. ${r.name}: ${r.points} points`)) :
       [node('p', 'empty', 'No scored predictions yet.')]));
   } catch { text('rank-list', 'Leaderboard unavailable. Try again later.'); }
 }
@@ -205,10 +228,10 @@ async function start() {
   try {
     const res = await fetch('/api/matches');
     if (!res.ok) throw Error();
-    match = (await res.json()).matches[0];
+    match = (await res.json()).matches.find(m => m.id === matchId);
     teams = [match.teamA, match.teamB];
     renderLineups();
-    const feed = await fetch('/api/matches/demo/balls');
+    const feed = await fetch(`/api/matches/${matchId}/balls`);
     if (!feed.ok) throw Error();
     balls = (await feed.json()).balls;
     lastSeq = balls.at(-1)?.seq || 0;
@@ -217,7 +240,7 @@ async function start() {
     render(); save(); connect(); loadScorecard();
   } catch {
     try {
-      const cached = JSON.parse(localStorage.getItem('krikbuzz-snapshot'));
+      const cached = JSON.parse(localStorage.getItem('krikbuzz-' + matchId));
       if (cached) {
         match = cached.match; balls = cached.balls; lastSeq = balls.at(-1)?.seq || 0; render();
       }

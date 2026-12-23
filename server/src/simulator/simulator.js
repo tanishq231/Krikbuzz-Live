@@ -1,10 +1,11 @@
 import { inningsSummary } from '../ai/grounding.js';
-import { teams } from '../scoring/cricket.js';
+import { teamsFor } from '../scoring/cricket.js';
 
-export function matchCard(store) {
-  const state = store.state();
-  const last = store.balls('demo').at(-1);
-  return { id: 'demo', teamA: teams[0].name, teamB: teams[1].name,
+export function matchCard(store, id = 'demo') {
+  const state = store.state(id);
+  const last = store.last(id);
+  const teams = teamsFor(id);
+  return { id, teamA: teams[0].name, teamB: teams[1].name,
     rosters: teams.map(team => team.players), status: 'live', ...state,
     seq: last?.seq ?? 0, runRate: state.legal ? Number((state.runs * 6 / state.legal).toFixed(2)) : 0 };
 }
@@ -18,18 +19,18 @@ export function randomDelivery(random = Math.random) {
   return { runs };
 }
 
-export function createBowler(store, publish, commentaryProvider = async () => null) {
-  return () => {
-    const ball = store.append(randomDelivery());
-      publish(ball);
-      if (ball.inningsEnded) publish(inningsSummary(store, 'demo', ball));
+export function createBowler(store, publish, commentaryProvider = async () => null, id = 'demo') {
+  return (delivery) => {
+    const ball = store.append(delivery ?? randomDelivery(), id);
+      publish(ball, id);
+      if (ball.inningsEnded) publish(inningsSummary(store, id, ball), id);
       Promise.resolve().then(() => commentaryProvider(ball)).then(line => {
         if (!line) return;
-        store.saveCommentary('demo', ball.seq, line);
-        publish({ type: 'commentary', seq: ball.seq, commentary: line });
+        store.saveCommentary(id, ball.seq, line);
+        publish({ type: 'commentary', seq: ball.seq, commentary: line }, id);
       }).catch(() => { /* Keep the stored template when AI is unavailable. */ });
       if (ball.inningsEnded || (!ball.extras && ball.legalBalls % 6 === 0))
-        publish({ type: 'leaderboard', leaderboard: store.features.leaderboard('demo') });
+        publish({ type: 'leaderboard', leaderboard: store.features.leaderboard(id) }, id);
     return ball;
   };
 }

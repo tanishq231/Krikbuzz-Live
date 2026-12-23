@@ -1,5 +1,5 @@
-const CACHE = 'krikbuzz-shell-v3';
-const SHELL = ['/', '/style.css', '/client.js', '/fan.js', '/theme.css'];
+const CACHE = 'krikbuzz-shell-v5';
+const SHELL = ['/', '/style.css', '/client.js', '/fan.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();
@@ -11,5 +11,5 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !SHELL.includes(url.pathname)) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  event.respondWith(fetch(event.request).catch(() => caches.match(event.request, { ignoreSearch: true })));
 });
