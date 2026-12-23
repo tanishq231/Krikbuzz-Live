@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090e16">
+  <meta name="theme-color" content="#0B1120">
   <title>Krikbuzz Live — Match centre</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/fan.js"></script>
@@ -38,10 +38,12 @@
         <p id="notice" role="status" class="notice" hidden></p>
     <section class="scoreboard" aria-label="Live scoreboard">
       <div class="score-top"><span class="live-pill"><i></i> Live</span><span id="round">Demo match</span></div>
-      <div class="score-main"><div><p class="small-label">Batting</p><h2 id="team">Loading match…</h2></div><div class="score" id="score" aria-live="polite">—</div></div>
+      <div class="sides">
+        <div class="side-row batting"><h2 id="team">Loading match…</h2><div class="score" id="score" aria-live="polite">—</div></div>
+        <div class="side-row"><h2 id="opponent">…</h2><div class="score" id="other-score"></div></div>
+      </div>
+      <p id="result-line" hidden></p>
       <div class="score-stats"><div><span>Overs</span><strong id="overs">—</strong></div><div><span>Run rate</span><strong id="rate">—</strong></div><div><span>Innings</span><strong id="innings">—</strong></div></div>
-      <p class="opponent" id="opponent">Fetching match details</p>
-      <p class="opponent" id="result-line" hidden></p>
     </section>
         <section id="summary" role="status" hidden></section>
     <nav class="tabs" aria-label="Match sections" id="tabs">
@@ -71,8 +73,8 @@
       <label for="round-select">Match round</label> <select id="round-select"></select>
       <div id="scorecard-content" role="status">Loading scorecard…</div>
     </section>
-    <section id="predict" class="panel card" hidden><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets row"><button class="btn" data-bucket="0-5">0-5 runs</button><button class="btn" data-bucket="6-10">6-10 runs</button><button class="btn" data-bucket="11+">11+ runs</button></div><p id="pick-status" role="status"></p><p class="hint">10 points if right, 3 if one range away.</p><div class="card-head"><h3>Your picks</h3><b id="pick-total"></b></div><ul id="history"></ul></section>
-    <section id="ranks" class="panel card" hidden><h2>Leaderboard</h2><div id="rank-list" role="status">Loading ranks…</div></section>
+    <section id="predict" class="panel card" hidden><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets row"><button class="btn" data-bucket="0-5">0-5 runs</button><button class="btn" data-bucket="6-10">6-10 runs</button><button class="btn" data-bucket="11+">11+ runs</button></div><p><span id="pick-state"></span></p><p id="pick-status" role="status"></p><p class="hint">10 points if right, 3 if one range away.</p><div class="card-head"><h3>Your picks</h3><b id="pick-total"></b></div><ul id="history"></ul></section>
+    <section id="ranks" class="panel card" hidden><h2>This match</h2><div id="rank-list" role="status">Loading ranks…</div><h3>All matches</h3><div id="overall-list"></div></section>
     <section id="chat" class="panel card" hidden><h2>Match chat</h2><ul id="messages" aria-live="polite"></ul><form id="chat-form" class="row"><input id="chat-text" aria-label="Message" placeholder="Say something about the match" maxlength="500" required><button class="btn">Send</button></form><p id="chat-status" role="status"></p></section>
     <section id="ask" class="panel card" hidden><h2>Ask the match</h2><ul id="thread" aria-live="polite"><li class="bot">Ask me about this match. I answer only from saved balls.</li></ul><div class="row suggest"><button type="button">Who is the top scorer?</button><button type="button">What is the run rate?</button><button type="button">What happened in the last over?</button><button type="button">First innings score?</button></div><form id="ask-form" class="row"><input id="question" aria-label="Your question" placeholder="Type your question" maxlength="500" required><button class="btn">Ask</button></form></section>
     <section id="page" hidden></section>

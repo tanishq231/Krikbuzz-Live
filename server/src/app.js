@@ -53,6 +53,8 @@ export function createApp(store, options = {}) {
       if (!store.state(mine[1])) return send(404, { error: 'Unknown match' });
       return send(200, store.features.history(user.id, mine[1]));
     }
+    if (request.method === 'GET' && url.pathname === '/api/leaderboard')
+      return send(200, { leaderboard: store.features.leaderboard(null) });
     const scorecard = /^\/api\/matches\/([^/]+)\/scorecard$/.exec(url.pathname);
     if (request.method === 'GET' && scorecard) {
       const raw = url.searchParams.get('round');

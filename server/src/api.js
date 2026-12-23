@@ -42,7 +42,7 @@ export async function handlePost(request, path, { store, auth, interpret, modera
     return [200, { ball: bowl(id) }];
   }
   if (action === 'predictions') {
-    const { status } = store.features.predict(user, id, body.innings, body.over, body.bucket);
+    const { status } = store.features.predict(user, id, body.innings, body.over, body.bucket, body.round);
     const errors = { 400: 'Invalid prediction', 409: 'That over is locked or you already picked' };
     return [status, errors[status] ? { error: errors[status] } : { saved: true }];
   }

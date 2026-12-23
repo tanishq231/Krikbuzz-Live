@@ -60,14 +60,18 @@ export class FanFeatures {
   }
 
   // The caller supplies a verified internal user identity.
-  predict(user, matchId, innings, over, bucket) {
+  predict(user, matchId, innings, over, bucket, round) {
     if (!user?.id || !user.name || !Number.isInteger(innings) || ![1, 2].includes(innings) ||
-        !Number.isInteger(over) || over < 1 || over > 20 || !buckets.includes(bucket))
+        !Number.isInteger(over) || over < 1 || over > 20 || !buckets.includes(bucket) ||
+        (round !== undefined && !Number.isInteger(round)))
       return { status: 400 };
     if (!this.db.prepare('SELECT 1 FROM match_state WHERE id = ?').get(matchId)) return { status: 404 };
     const next = this.nextSlot(matchId);
     if (!next) return { status: 409 };
-    const { round, innings: currentInnings, over: nextOver } = next;
+    // Older clients omit the round. When it is sent, a stale one is rejected.
+    if (round !== undefined && round !== next.round) return { status: 409 };
+    const { innings: currentInnings, over: nextOver } = next;
+    round = next.round;
     if (innings !== currentInnings || over !== nextOver) return { status: 409 };
     const result = this.db.prepare(`
       INSERT OR IGNORE INTO predictions(user_id,name,match_id,round,innings,over_no,bucket)
@@ -97,10 +101,11 @@ export class FanFeatures {
     return picks.length > 0;
   }
 
+  // One match by default. Pass null for the total across all matches.
   leaderboard(matchId) {
     return this.db.prepare(`
       SELECT user_id, MAX(name) AS name, SUM(COALESCE(points,0)) AS points
-      FROM predictions WHERE match_id = ? GROUP BY user_id ORDER BY points DESC, name, user_id
+      FROM predictions WHERE ?1 IS NULL OR match_id = ?1 GROUP BY user_id ORDER BY points DESC, name, user_id
     `).all(matchId).map(({ name, points }, index) => ({ name, points, rank: index + 1 }));
   }
 

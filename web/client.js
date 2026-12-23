@@ -40,7 +40,7 @@ function node(tag, className, value) {
 }
 function chip(b) {
   const value = b.isWicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'no-ball' ? `Nb${b.runs || ''}` : String(b.runs);
-  return node('span', 'chip ' + (b.isWicket ? 'wicket' : b.extras ? 'extra' : b.runs >= 4 ? 'boundary' : ''), value);
+  return node('span', 'chip ' + (b.isWicket ? 'wicket' : b.extras ? 'extra' : b.runs === 4 || b.runs === 6 ? 'boundary' : ''), value);
 }
 function render() {
   if (!match) return;
@@ -51,8 +51,8 @@ function render() {
   text('overs', `${Math.floor(legal / 6)}.${legal % 6}`);
   text('rate', Number(match.runRate || 0).toFixed(2));
   text('innings', `${match.innings} / 2`);
-  text('round', `Round ${match.round}`);
-  text('opponent', `vs ${teams[1 - batting]}`);
+  text('round', `Match ${match.matchNo ?? match.round}, T20`);
+  text('opponent', teams[1 - batting]);
   const lastBall = balls.at(-1);
   const first = balls.filter(b => b.round === match.round && b.innings === 1).at(-1);
   let chase = '';
@@ -65,6 +65,7 @@ function render() {
       need === 1 ? 'Match tied.' : `${teams[0]} won by ${need - 1} runs.`;
     else chase += `${teams[1]} need ${need} from ${120 - (second ? legal : 0)} balls.`;
   }
+  text('other-score', match.innings === 2 && first ? `${first.score.runs}/${first.score.wickets}` : 'Yet to bat');
   text('result-line', chase);
   $('result-line').hidden = !chase;
   const nextOver = Math.floor(legal / 6) + (legal % 6 || lastBall?.extras ? 2 : 1);
