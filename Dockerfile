@@ -8,4 +8,4 @@ RUN mkdir -p /app/data
 ENV PORT=4000
 ENV BALL_DB_PATH=/app/data/krikbuzz.sqlite
 EXPOSE 4000
-CMD ["npm", "start"]
+CMD ["node", "server/src/index.js"]

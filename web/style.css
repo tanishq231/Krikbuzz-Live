@@ -69,3 +69,21 @@ summary{cursor:pointer;font-weight:700;min-height:32px}.lineups{display:grid;gri
 @media(max-width:560px){.scoreboard{padding:var(--s3)}.batting .score{font-size:34px}#matches{order:0}}
 @media(max-width:560px){.shell{display:flex;flex-direction:column;min-width:0}.shell>*{min-width:0}#notice{order:-2}.scoreboard{order:-1}body.browsing #matches{order:0}}
 #pick-state{display:inline-block;padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:700}#pick-state:empty{display:none}#pick-state[data-state=open]{color:var(--boundary)}#pick-state[data-state=selected]{color:var(--primary)}#pick-state[data-state=locked]{color:var(--gold)}
+
+.feed-card .over-strip { margin-top: 12px; }
+
+#round-select {
+  min-height: 40px;
+  margin: var(--s2) 0 var(--s2) var(--s2);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+#round-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
