@@ -13,6 +13,7 @@ const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/pages.js', ['pages.js', 'text/javascript; charset=utf-8']],
+  ['/predict.js', ['predict.js', 'text/javascript; charset=utf-8']],
   ['/fan.js', ['fan.js', 'text/javascript; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
@@ -45,6 +46,13 @@ export function createApp(store, options = {}) {
     if (request.method === 'GET' && url.pathname === '/api/health') return send(200, { status: 'ok' });
     if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: Object.keys(fixtures).map(id => matchCard(store, id)) });
     if (request.method === 'GET' && url.pathname === '/api/center') return send(200, centerData(store));
+    const mine = /^\/api\/matches\/([^/]+)\/predictions$/.exec(url.pathname);
+    if (request.method === 'GET' && mine) {
+      const user = deps.auth.verify(request.headers.authorization);
+      if (!user) return send(401, { error: 'Log in to continue' });
+      if (!store.state(mine[1])) return send(404, { error: 'Unknown match' });
+      return send(200, store.features.history(user.id, mine[1]));
+    }
     const scorecard = /^\/api\/matches\/([^/]+)\/scorecard$/.exec(url.pathname);
     if (request.method === 'GET' && scorecard) {
       const raw = url.searchParams.get('round');

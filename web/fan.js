@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
 const matchId = new URLSearchParams(location.search).get('match') || 'demo';
-let session = null, next = null;
+let session = null;
 try { session = JSON.parse(sessionStorage.getItem('kb-session')); } catch {}
 
 async function post(path, body) {
@@ -15,6 +15,7 @@ async function post(path, body) {
 function setSession(value) {
   session = value;
   try { value ? sessionStorage.setItem('kb-session', JSON.stringify(value)) : sessionStorage.removeItem('kb-session'); } catch {}
+  document.dispatchEvent(new Event('session'));
   $('login-open').hidden = !!value;
   $('logout').hidden = !value;
   $('who').textContent = value ? value.user.name : '';
@@ -63,12 +64,6 @@ $('login-open').onclick = () => { setMode(false); showPassword(false); $('accoun
 $('account-close').onclick = () => $('account').close();
 setMode(false);
 $('logout').onclick = () => setSession(null);
-for (const button of document.querySelectorAll('[data-bucket]')) button.onclick = () => run('pick-status', async () => {
-  if (!session) { $('account').showModal(); return 'Log in to save your pick.'; }
-  const pick = { ...next, bucket: button.dataset.bucket };
-  await post(`/api/matches/${matchId}/predictions`, pick);
-  return `Picked ${pick.bucket} runs for innings ${pick.innings}, over ${pick.over}.`;
-});
 const seen = new Set();
 function addMessage(m) {
   if (seen.has(m.id)) return;
@@ -107,10 +102,6 @@ $('ask-form').addEventListener('submit', e => {
   e.target.reset();
 });
 for (const chip of document.querySelectorAll('.suggest button')) chip.onclick = () => ask(chip.textContent);
-document.addEventListener('next-over', e => {
-  next = e.detail;
-  for (const b of document.querySelectorAll('[data-bucket]')) b.disabled = next.over > 20;
-});
 document.addEventListener('feed', ({ detail }) => {
   if (detail.type === 'chat') addMessage(detail);
   if (detail.type === 'summary') {

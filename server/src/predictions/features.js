@@ -28,28 +28,47 @@ export class FanFeatures {
     `);
   }
 
+  // The single source of truth for which over is open. Null when none is.
+  nextSlot(matchId) {
+    const state = JSON.parse(this.db.prepare('SELECT state FROM match_state WHERE id = ?').get(matchId).state);
+    if (state.finished) return state.innings === 1
+      ? { round: state.round, innings: 2, over: 1 } : { round: state.round + 1, innings: 1, over: 1 };
+    let over = Math.floor(state.legal / 6) + 1;
+    const started = this.db.prepare(`SELECT 1 FROM balls WHERE match_id = ? AND json_extract(payload, '$.round') = ?
+      AND json_extract(payload, '$.innings') = ? AND json_extract(payload, '$.over') = ? LIMIT 1`)
+      .get(matchId, state.round, state.innings, over);
+    if (started) over++;
+    return over > 20 ? null : { round: state.round, innings: state.innings, over };
+  }
+
+  history(userId, matchId) {
+    const next = this.nextSlot(matchId);
+    const state = JSON.parse(this.db.prepare('SELECT state FROM match_state WHERE id = ?').get(matchId).state);
+    const rows = this.db.prepare(`SELECT round, innings, over_no AS over, bucket, points FROM predictions
+      WHERE user_id = ? AND match_id = ? ORDER BY round DESC, innings DESC, over_no DESC`).all(userId, matchId);
+    const runs = this.db.prepare(`SELECT SUM(json_extract(payload, '$.runs') + json_extract(payload, '$.extras')) AS total
+      FROM balls WHERE match_id = ? AND json_extract(payload, '$.round') = ?
+      AND json_extract(payload, '$.innings') = ? AND json_extract(payload, '$.over') = ?`);
+    const picks = rows.slice(0, 20).map(row => {
+      // An unscored pick is void once its innings has ended.
+      const gone = row.round < state.round || (row.round === state.round &&
+        (row.innings < state.innings || (row.innings === state.innings && state.finished)));
+      const status = row.points !== null ? 'scored' : gone ? 'void' : 'pending';
+      return { ...row, status, runs: status === 'scored' ? runs.get(matchId, row.round, row.innings, row.over).total : null };
+    });
+    return { next, picks, total: rows.reduce((sum, row) => sum + (row.points ?? 0), 0) };
+  }
+
   // The caller supplies a verified internal user identity.
   predict(user, matchId, innings, over, bucket) {
     if (!user?.id || !user.name || !Number.isInteger(innings) || ![1, 2].includes(innings) ||
         !Number.isInteger(over) || over < 1 || over > 20 || !buckets.includes(bucket))
       return { status: 400 };
-    const row = this.db.prepare('SELECT state FROM match_state WHERE id = ?').get(matchId);
-    if (!row) return { status: 404 };
-    const state = JSON.parse(row.state);
-    let round = state.round;
-    let currentInnings = state.innings;
-    let nextOver = Math.floor(state.legal / 6) + 1;
-    if (state.finished) {
-      if (currentInnings === 1) { currentInnings = 2; nextOver = 1; }
-      else { round++; currentInnings = 1; nextOver = 1; }
-    } else {
-      const started = this.db.prepare(`
-        SELECT 1 FROM balls WHERE match_id = ? AND json_extract(payload, '$.round') = ?
-        AND json_extract(payload, '$.innings') = ? AND json_extract(payload, '$.over') = ? LIMIT 1
-      `).get(matchId, round, currentInnings, nextOver);
-      if (started) nextOver++;
-    }
-    if (innings !== currentInnings || over !== nextOver || over > 20) return { status: 409 };
+    if (!this.db.prepare('SELECT 1 FROM match_state WHERE id = ?').get(matchId)) return { status: 404 };
+    const next = this.nextSlot(matchId);
+    if (!next) return { status: 409 };
+    const { round, innings: currentInnings, over: nextOver } = next;
+    if (innings !== currentInnings || over !== nextOver) return { status: 409 };
     const result = this.db.prepare(`
       INSERT OR IGNORE INTO predictions(user_id,name,match_id,round,innings,over_no,bucket)
       VALUES(?,?,?,?,?,?,?)

@@ -148,7 +148,7 @@ function accept(b) {
     if (found) { found.commentary = b.commentary; render(); }
     return;
   }
-  if (b.type === 'leaderboard') { if (!$('ranks').hidden) loadRanks(); return; }
+  if (b.type === 'leaderboard') { document.dispatchEvent(new Event('scored')); if (!$('ranks').hidden) loadRanks(); return; }
   if (b.type !== 'ball' || b.seq <= lastSeq) return;
   const changedRound = match?.round !== b.round;
   // A new match has new teams and lineups.
