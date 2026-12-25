@@ -98,20 +98,26 @@ if (!Recognition) {
     window.speechSynthesis?.speak(new SpeechSynthesisUtterance(''));
     const recognition = new Recognition();
     recognition.lang = 'en-IN';
-    recognition.onresult = e => {
-      const heard = e.results[0][0].transcript.trim().slice(0, 500);
-      if (!heard) return;
-      $('question').value = spoken = heard;
-      voice.textContent = `Heard: ${heard}`;
-      $('ask-form').requestSubmit();
-    };
+    // Some browsers report a phrase several times as it grows, so ask only once, at the end.
+    let heard = '';
+    recognition.onresult = e => { heard = e.results[e.results.length - 1][0].transcript.trim().slice(0, 500); };
     recognition.onerror = e => {
       voice.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed'
         ? 'Microphone access is blocked. Allow it in your browser settings.'
         : e.error === 'no-speech' ? 'Nothing heard. Tap Speak and try again.'
         : 'Voice input failed. You can type instead.';
     };
-    recognition.onend = () => { if (voice.textContent === 'Listening…') voice.textContent = ''; idle(); };
+    recognition.onend = () => {
+      idle();
+      if (!heard) {
+        if (voice.textContent === 'Listening…') voice.textContent = '';
+        return;
+      }
+      $('question').value = spoken = heard;
+      voice.textContent = `Heard: ${heard}`;
+      heard = '';
+      $('ask-form').requestSubmit();
+    };
     try {
       recognition.start();
       listening = recognition;
@@ -128,5 +134,8 @@ if (!Recognition) {
     hush();
     window.speechSynthesis.speak(words);
   });
-  $('tabs').addEventListener('click', () => { listening?.abort(); hush(); });
+  $('tabs').addEventListener('click', () => {
+    if (listening) { listening.onresult = listening.onend = null; listening.abort(); idle(); voice.textContent = ''; }
+    hush();
+  });
 }

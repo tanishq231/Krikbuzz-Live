@@ -73,13 +73,19 @@ function addMessage(m) {
   $('messages').append(item);
   while ($('messages').children.length > 100) $('messages').firstChild.remove();
 }
-$('chat-form').addEventListener('submit', e => {
+let sending = false;
+$('chat-form').addEventListener('submit', async e => {
   e.preventDefault();
   if (!session) { $('account').showModal(); return; }
-  run('chat-status', async () => {
+  // The AI check can take a few seconds. A second Enter must not send the message again.
+  if (sending) return;
+  sending = true;
+  $('chat-status').textContent = 'Sending…';
+  await run('chat-status', async () => {
     addMessage((await post(`/api/matches/${matchId}/chat`, { text: $('chat-text').value })).message);
     e.target.reset();
   });
+  sending = false;
 });
 function bubble(who, words) {
   const item = el('li', words, who);

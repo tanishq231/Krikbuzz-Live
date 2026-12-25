@@ -56,8 +56,11 @@ export function createPush(db, { publicKey = process.env.VAPID_PUBLIC_KEY, priva
       for (let i = 0; i < rows.length; i += 100) {
         await Promise.all(rows.slice(i, i + 100).map(async row => {
           const sub = JSON.parse(row.payload);
-          try { await send(sub, message, options); }
-          catch (error) {
+          const service = new URL(sub.endpoint).hostname;
+          try {
+            await send(sub, message, options);
+          } catch (error) {
+            console.warn(`Push: ${service} refused it: ${error.statusCode ?? error.code ?? error.message}`);
             // The browser unsubscribed, or the server keys changed.
             if ([403, 404, 410].includes(error.statusCode)) drop.run(sub.endpoint);
           }
