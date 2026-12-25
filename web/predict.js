@@ -14,7 +14,7 @@ function paint() {
   $('pick-state').dataset.state = state.split(',')[0].toLowerCase();
   for (const b of buttons) {
     b.setAttribute('aria-pressed', b.dataset.bucket === picked);
-    b.disabled = !!picked || (!!session() && !next);
+    b.setAttribute('aria-disabled', !!picked || (!!session() && !next));
   }
 }
 async function load() {
@@ -50,8 +50,8 @@ async function load() {
 }
 for (const button of buttons) button.onclick = async () => {
   if (!session()) return $('login-open').click();
-  if (!next) return;
-  for (const b of buttons) b.disabled = true;
+  if (!next || button.getAttribute('aria-disabled') === 'true') return;
+  for (const b of buttons) b.setAttribute('aria-disabled', true);
   $('pick-status').textContent = 'Saving your pick…';
   try {
     const res = await fetch(url, { method: 'POST', headers: auth(),

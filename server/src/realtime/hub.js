@@ -11,10 +11,12 @@ export function attachHub(server, store) {
   // turns live in the same tick that finds nothing left, so no ball is missed or reordered.
   function replay(socket, cursor) {
     if (socket.readyState !== WebSocket.OPEN) return;
+    socket.cursor = cursor;
     if (socket.bufferedAmount > MAX_BUFFERED) return void setTimeout(replay, 20, socket, cursor);
     try {
       const rows = store.replayRows(socket.matchId, cursor, BATCH);
       for (const row of rows) socket.send(row.payload);
+      if (rows.length) socket.cursor = rows.at(-1).seq;
       if (rows.length < BATCH) socket.live = true;
       else setImmediate(replay, socket, rows.at(-1).seq);
     } catch (error) {
@@ -38,7 +40,8 @@ export function attachHub(server, store) {
     if (!store.state(matchId) || !/^\d+$/.test(raw) || !Number.isSafeInteger(since))
       return socket.close(1008, 'Invalid match or sequence');
     socket.matchId = matchId;
-    replay(socket, since);
+    // A client that claims to be ahead of the database must not miss new balls.
+    replay(socket, Math.min(since, store.last(matchId)?.seq ?? 0));
   });
 
   const heartbeat = setInterval(() => {
@@ -54,7 +57,23 @@ export function attachHub(server, store) {
     publish(message, matchId = 'demo') {
       const payload = JSON.stringify(message);
       for (const socket of hub.clients) {
-        if (socket.live && socket.matchId === matchId && socket.readyState === WebSocket.OPEN) socket.send(payload);
+        if (!socket.live || socket.matchId !== matchId || socket.readyState !== WebSocket.OPEN) continue;
+        if (message.type === 'ball') {
+          // With two instances a ball can arrive twice, or one can be lost on the way.
+          if (message.seq <= socket.cursor) continue;
+          if (message.seq > socket.cursor + 1) { socket.live = false; replay(socket, socket.cursor); continue; }
+          socket.cursor = message.seq;
+        }
+        socket.send(payload);
+      }
+    },
+    // Sends saved balls that no live message announced, for when Redis is down.
+    catchUp() {
+      const latest = new Map();
+      for (const socket of hub.clients) {
+        if (!socket.live) continue;
+        if (!latest.has(socket.matchId)) latest.set(socket.matchId, store.last(socket.matchId)?.seq ?? 0);
+        if (latest.get(socket.matchId) > socket.cursor) { socket.live = false; replay(socket, socket.cursor); }
       }
     },
     watchers(matchId) {

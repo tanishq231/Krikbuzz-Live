@@ -5,7 +5,9 @@ import { initialState, applyDelivery, nextState, fixtures, namesFor, sidesOf, sq
 export class BallStore {
   constructor(path = ':memory:', { keepMatches = 0 } = {}) {
     this.db = new DatabaseSync(path);
+    // Two instances may share this file, so wait for the other one to finish writing.
     this.db.exec(`
+      PRAGMA busy_timeout = 5000;
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS match_state (id TEXT PRIMARY KEY, state TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS balls (match_id TEXT NOT NULL, seq INTEGER NOT NULL, payload TEXT NOT NULL,

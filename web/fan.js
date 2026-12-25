@@ -93,6 +93,7 @@ async function ask(question) {
   try {
     const { answer, supporting } = await post(`/api/matches/${matchId}/ask`, { question });
     reply.textContent = answer;
+    document.dispatchEvent(new CustomEvent('answered', { detail: { question, answer } }));
     if (supporting.length) reply.append(el('small', `From ${supporting.length} saved deliveries`));
   } catch (error) { reply.textContent = error.message || 'Could not connect. Try again.'; }
 }
@@ -109,24 +110,27 @@ document.addEventListener('feed', ({ detail }) => {
     $('summary').replaceChildren(el('h2', `Innings ${detail.innings} summary`), ...detail.highlights.map(h => el('p', h)));
   }
 });
-fetch(`/api/matches/${matchId}/chat`).then(r => r.json()).then(d => d.messages.forEach(addMessage)).catch(() => {});
+fetch(`/api/matches/${matchId}/chat`).then(r => r.json()).then(d => d.messages.forEach(addMessage)).catch(() => {})
+  // Announce only messages that arrive after the history.
+  .finally(() => setTimeout(() => $('messages').setAttribute('aria-live', 'polite'), 500));
 setSession(session);
 async function loadMatches() {
   try {
     const { matches } = await (await fetch('/api/matches')).json();
-    $('matches').replaceChildren(...matches.map(m => {
-      const card = el('a', '', 'match');
+    const strip = $('matches');
+    matches.forEach((m, index) => {
+      let card = strip.children[index];
+      if (!card) strip.append(card = el('a', '', 'match'));
       card.href = `/?match=${m.id}`;
       if (m.id === matchId) card.setAttribute('aria-current', 'page');
-      card.append(el('small', `Match ${m.matchNo}, live`));
-      [m.teamA, m.teamB].forEach((team, i) => {
+      const lines = [el('small', `Match ${m.matchNo}, live`), ...[m.teamA, m.teamB].map((team, i) => {
         const line = el('span', team);
         const score = m.innings === i + 1 ? `${m.runs}/${m.wickets}` : i === 0 ? `${m.target - 1}` : 'Yet to bat';
-        line.append(el('b', score));
-        card.append(line);
-      });
-      return card;
-    }));
+        line.append(el('b', ` ${score}`));
+        return line;
+      })];
+      card.replaceChildren(...lines);
+    });
   } catch {}
 }
 loadMatches();

@@ -23,7 +23,7 @@ function aiAllowed(request) {
   return true;
 }
 
-export async function handlePost(request, path, { store, auth, interpret, moderate, publish, bowl }) {
+export async function handlePost(request, path, { store, auth, interpret, moderate, publish, bowl, push }) {
   const body = await readJson(request);
   if (!body) return [400, { error: 'Send a small JSON body' }];
   const account = /^\/api\/auth\/(signup|login)$/.exec(path);
@@ -31,7 +31,7 @@ export async function handlePost(request, path, { store, auth, interpret, modera
     const { status, ...result } = auth[account[1]](body);
     return [status, result];
   }
-  const route = /^\/api\/matches\/([^/]+)\/(predictions|chat|ask|simulate)$/.exec(path);
+  const route = /^\/api\/matches\/([^/]+)\/(predictions|chat|ask|simulate|push)$/.exec(path);
   if (!route) return [404, { error: 'Not found' }];
   const [, id, action] = route;
   const user = auth.verify(request.headers.authorization);
@@ -40,6 +40,14 @@ export async function handlePost(request, path, { store, auth, interpret, modera
   if (action === 'simulate') {
     if (user.role !== 'admin') return [403, { error: 'Admins only' }];
     return [200, { ball: bowl(id) }];
+  }
+  if (action === 'push') {
+    if (body.enabled === false) {
+      push.unsubscribe(id, body.endpoint);
+      return [200, { enabled: false }];
+    }
+    return push.subscribe(user.id, id, body.subscription)
+      ? [201, { enabled: true }] : [400, { error: 'This browser sent an unsupported push subscription' }];
   }
   if (action === 'predictions') {
     const { status } = store.features.predict(user, id, body.innings, body.over, body.bucket, body.round);

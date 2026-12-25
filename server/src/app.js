@@ -4,6 +4,7 @@ import { handlePost } from './api.js';
 import { createAuth } from './auth/auth.js';
 import { createModerationProvider } from './ai/moderation.js';
 import { createInterpreter } from './ai/intent.js';
+import { createPush } from './push/push.js';
 import { fixtures } from './scoring/cricket.js';
 import { centerData } from './center.js';
 import { matchCard } from './simulator/simulator.js';
@@ -16,11 +17,16 @@ const assets = new Map([
   ['/predict.js', ['predict.js', 'text/javascript; charset=utf-8']],
   ['/fan.js', ['fan.js', 'text/javascript; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
+  ['/extras.js', ['extras.js', 'text/javascript; charset=utf-8']],
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/icon-192.png', ['icon-192.png', 'image/png']],
+  ['/icon-512.png', ['icon-512.png', 'image/png']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']]
 ]);
 
 export function createApp(store, options = {}) {
   const deps = { store, interpret: options.interpret ?? createInterpreter(), auth: options.auth ?? createAuth(store.db), moderate: options.moderate ?? createModerationProvider(),
+    push: options.push ?? createPush(store.db),
     publish: options.publish ?? (() => {}), bowl: options.bowl ?? (id => store.append({ runs: 1 }, id)) };
   function handle(request, response, send) {
     // Prefixing the origin keeps paths such as "//" from being read as a host name.
@@ -43,6 +49,7 @@ export function createApp(store, options = {}) {
       return;
     }
     if (request.method === 'GET' && url.pathname === '/api/health') return send(200, { status: 'ok' });
+    if (request.method === 'GET' && url.pathname === '/api/push/key') return send(200, { key: deps.push.publicKey });
     if (request.method === 'GET' && url.pathname === '/api/matches') return send(200, { matches: Object.keys(fixtures).map(id => matchCard(store, id)) });
     if (request.method === 'GET' && url.pathname === '/api/center') return send(200, centerData(store));
     const mine = /^\/api\/matches\/([^/]+)\/predictions$/.exec(url.pathname);

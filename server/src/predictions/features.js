@@ -28,6 +28,19 @@ export class FanFeatures {
     `);
   }
 
+  // Checks and writes happen together, even when another instance shares the database.
+  atomic(work) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = work();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   // The single source of truth for which over is open. Null when none is.
   nextSlot(matchId) {
     const state = JSON.parse(this.db.prepare('SELECT state FROM match_state WHERE id = ?').get(matchId).state);
@@ -60,7 +73,9 @@ export class FanFeatures {
   }
 
   // The caller supplies a verified internal user identity.
-  predict(user, matchId, innings, over, bucket, round) {
+  predict(...args) { return this.atomic(() => this.savePick(...args)); }
+
+  savePick(user, matchId, innings, over, bucket, round) {
     if (!user?.id || !user.name || !Number.isInteger(innings) || ![1, 2].includes(innings) ||
         !Number.isInteger(over) || over < 1 || over > 20 || !buckets.includes(bucket) ||
         (round !== undefined && !Number.isInteger(round)))
@@ -109,7 +124,9 @@ export class FanFeatures {
     `).all(matchId).map(({ name, points }, index) => ({ name, points, rank: index + 1 }));
   }
 
-  chat(user, matchId, text, now = Date.now()) {
+  chat(...args) { return this.atomic(() => this.saveMessage(...args)); }
+
+  saveMessage(user, matchId, text, now = Date.now()) {
     if (!user?.id || !user.name || typeof text !== 'string' || !text.trim() || text.trim().length > 500)
       return { status: 400 };
     if (!this.db.prepare('SELECT 1 FROM match_state WHERE id = ?').get(matchId)) return { status: 404 };

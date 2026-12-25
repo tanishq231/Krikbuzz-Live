@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const matchId = new URLSearchParams(location.search).get('match') || 'demo';
 let match = null, balls = [], lastSeq = 0, socket, retry = 0, timer;
-let selectedRound = null, cardRequest = 0;
+let selectedRound = null, cardRequest = 0, connectedAt = 0, shownCard = '';
 let teams = ['India', 'Pakistan'];
 function renderLineups() {
   if (!match?.rosters) return;
@@ -40,7 +40,25 @@ function node(tag, className, value) {
 }
 function chip(b) {
   const value = b.isWicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'no-ball' ? `Nb${b.runs || ''}` : String(b.runs);
-  return node('span', 'chip ' + (b.isWicket ? 'wicket' : b.extras ? 'extra' : b.runs === 4 || b.runs === 6 ? 'boundary' : ''), value);
+  const el = node('span', 'chip ' + (b.isWicket ? 'wicket' : b.extras ? 'extra' : b.runs === 4 || b.runs === 6 ? 'boundary' : ''), value);
+  // "W" and "Wd" mean little when read aloud.
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', spoken(b));
+  return el;
+}
+function spoken(b) {
+  if (b.isWicket) return 'wicket';
+  if (b.extraType === 'wide') return 'wide';
+  const runs = `${b.runs} ${b.runs === 1 ? 'run' : 'runs'}`;
+  return b.extraType === 'no-ball' ? `no-ball, ${runs} off the bat` : runs;
+}
+// Screen readers hear the moments that matter, not every ball.
+function announce(b) {
+  const overDone = !b.extras && b.legalBalls % 6 === 0;
+  if (!b.isWicket && b.runs !== 4 && b.runs !== 6 && !overDone && !b.inningsEnded) return;
+  const event = b.isWicket ? `Wicket, ${b.batter} is out. ` : b.runs === 4 ? `Four by ${b.batter}. ` : b.runs === 6 ? `Six by ${b.batter}. ` : '';
+  const end = b.inningsEnded ? 'End of innings. ' : overDone ? `End of over ${b.over}. ` : '';
+  text('announce', `${event}${end}${teams[b.innings - 1]} ${b.score.runs} for ${b.score.wickets}.`);
 }
 function render() {
   if (!match) return;
@@ -102,6 +120,8 @@ function render() {
   }
   const graph = $('graph');
   graph.replaceChildren();
+  graph.setAttribute('role', 'img');
+  graph.setAttribute('aria-label', overs.size ? `Runs per over. ${[...overs].map(([n, v]) => `Over ${n}: ${v.runs}${v.wicket ? ' with a wicket' : ''}`).join('. ')}.` : 'No overs yet.');
   if (!overs.size) graph.append(node('p', 'empty', 'The graph appears as balls are bowled.'));
   const max = Math.max(12, ...[...overs.values()].map(v => v.runs));
   for (const [number, v] of overs) {
@@ -157,6 +177,8 @@ function accept(b) {
   balls.push(b); lastSeq = b.seq;
   match = { ...match, round: b.round, innings: b.innings, score: b.score, legalBalls: b.legalBalls, runRate: b.runRate };
   render(); save();
+  // Replayed balls after a reconnect are not read out one by one.
+  if (Date.now() - connectedAt > 1500) announce(b);
   if (changedRound) { selectedRound = null; }
   if (!$('scorecard').hidden || b.inningsEnded || changedRound || b.innings === 2 && b.legalBalls === 1)
     loadScorecard();
@@ -171,13 +193,21 @@ async function loadScorecard() {
     const card = await res.json();
     if (request !== cardRequest) return;
     if ($('scorecard').hidden) return;
-    $('round-select').replaceChildren(...card.rounds.map(round => {
-      const option = node('option', '', `Round ${round}`);
-      option.value = round;
-      option.selected = round === card.round;
-      return option;
-    }));
+    const select = $('round-select');
+    // Rebuilding an unchanged list would close it while someone is choosing.
+    if ([...select.options].map(o => o.value).join() !== card.rounds.join())
+      select.replaceChildren(...card.rounds.map(round => {
+        const option = node('option', '', `Round ${round}`);
+        option.value = round;
+        return option;
+      }));
+    select.value = card.round;
     const content = $('scorecard-content');
+    const shown = JSON.stringify([card.round, card.result, card.innings]);
+    if (shown === shownCard && content.childElementCount) return;
+    shownCard = shown;
+    const wraps = [...content.querySelectorAll('.table-wrap')];
+    const focused = wraps.indexOf(document.activeElement), scrolled = wraps.map(w => w.scrollLeft);
     content.replaceChildren();
     if (card.result) content.append(node('p', 'result-highlight', card.result));
     if (!card.innings.length) content.append(node('p', 'empty', 'No deliveries recorded in this round yet.'));
@@ -204,14 +234,26 @@ async function loadScorecard() {
       }
       content.append(section);
     }
+    content.querySelectorAll('.table-wrap').forEach((wrap, i) => {
+      // A table that scrolls must be reachable by keyboard.
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', `${wrap.previousElementSibling.textContent}, ${wrap.closest('section').querySelector('h3').textContent.split(' · ')[0]}`);
+      wrap.scrollLeft = scrolled[i] || 0;
+      if (i === focused) wrap.focus({ preventScroll: true });
+    });
   } catch {
-    if (request === cardRequest && !$('scorecard').hidden) text('scorecard-content', 'Scorecard unavailable. Please try again.');
+    if (request === cardRequest && !$('scorecard').hidden) {
+      const message = node('p', 'empty', 'Scorecard unavailable. Please try again.');
+      message.setAttribute('role', 'alert');
+      $('scorecard-content').replaceChildren(message);
+    }
   }
 }
 function connect() {
   clearTimeout(timer);
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?matchId=${matchId}&since=${lastSeq}`);
-  socket.onopen = () => { retry = 0; connection('Live connected', true); $('notice').hidden = true; };
+  socket.onopen = () => { connectedAt = Date.now(); retry = 0; connection('Live connected', true); $('notice').hidden = true; };
   socket.onmessage = e => { try { accept(JSON.parse(e.data)); } catch { connection('Feed error'); } };
   socket.onclose = () => {
     connection('Reconnecting…');
@@ -231,15 +273,26 @@ async function loadRanks() {
       [node('p', 'empty', 'No scored predictions yet.')]));
   } catch { text('rank-list', 'Leaderboard unavailable. Try again later.'); }
 }
+const tabs = [...$('tabs').querySelectorAll('[role=tab]')];
 $('tabs').addEventListener('click', e => {
   const button = e.target.closest('[data-tab]');
   if (!button) return;
-  for (const b of $('tabs').querySelectorAll('button')) {
-    if (b === button) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  for (const b of tabs) {
+    b.setAttribute('aria-selected', b === button);
+    b.tabIndex = b === button ? 0 : -1;
     $(b.dataset.tab).hidden = b !== button;
   }
   if (button.dataset.tab === 'ranks') loadRanks();
   if (button.dataset.tab === 'scorecard') loadScorecard();
+});
+$('tabs').addEventListener('keydown', e => {
+  const at = tabs.indexOf(e.target);
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (at < 0 || to === undefined) return;
+  e.preventDefault();
+  const next = tabs[(to + tabs.length) % tabs.length];
+  next.focus();
+  next.click();
 });
 $('round-select').addEventListener('change', e => { selectedRound = Number(e.target.value); loadScorecard(); });
 $('language').addEventListener('change', render);

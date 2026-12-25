@@ -6,12 +6,17 @@
   <meta name="theme-color" content="#0B1120">
   <title>Krikbuzz Live — Match centre</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" href="/icon-192.png">
   <script type="module" src="/fan.js"></script>
   <script type="module" src="/pages.js"></script>
   <script type="module" src="/predict.js"></script>
   <script type="module" src="/client.js"></script>
+  <script type="module" src="/extras.js"></script>
 </head>
 <body>
+  <a id="skip" class="skip" href="#content">Skip to main content</a>
   <header class="masthead"><div class="header-inner">
     <a class="brand" href="/">Krikbuzz <b>Live</b></a>
     <span class="connection" id="connection"><i></i> Connecting</span>
@@ -33,31 +38,34 @@
     </form>
     <p class="switch"><span id="switch-text">New to Krikbuzz?</span> <button type="button" id="switch">Create an account</button></p>
   </dialog>
-  <main class="shell">
+  <main class="shell" id="content" tabindex="-1">
+    <h1 class="sr-only home-only">Krikbuzz Live match centre</h1>
+    <p id="announce" class="sr-only" aria-live="polite"></p>
     <nav id="matches" aria-label="Live matches"></nav>
         <p id="notice" role="status" class="notice" hidden></p>
     <section class="scoreboard" aria-label="Live scoreboard">
       <div class="score-top"><span class="live-pill"><i></i> Live</span><span id="round">Demo match</span></div>
       <div class="sides">
-        <div class="side-row batting"><h2 id="team">Loading match…</h2><div class="score" id="score" aria-live="polite">—</div></div>
+        <div class="side-row batting"><h2 id="team">Loading match…</h2><div class="score" id="score">—</div></div>
         <div class="side-row"><h2 id="opponent">…</h2><div class="score" id="other-score"></div></div>
       </div>
       <p id="result-line" hidden></p>
       <div class="score-stats"><div><span>Overs</span><strong id="overs">—</strong></div><div><span>Run rate</span><strong id="rate">—</strong></div><div><span>Innings</span><strong id="innings">—</strong></div></div>
+      <div class="alerts"><button type="button" id="alerts" class="btn ghost">Turn on wicket alerts</button><p id="alerts-status" role="status"></p></div>
     </section>
         <section id="summary" role="status" hidden></section>
-    <nav class="tabs" aria-label="Match sections" id="tabs">
-      <button data-tab="live" aria-current="page">Live</button><button data-tab="scorecard">Scorecard</button><button data-tab="predict">Predict</button><button data-tab="ranks">Ranks</button><button data-tab="chat">Chat</button><button data-tab="ask">Ask</button>
-    </nav>
-    <section id="live" class="panel">
+    <div class="tabs" role="tablist" aria-label="Match sections" id="tabs">
+      <button type="button" role="tab" id="tab-live" data-tab="live" aria-controls="live" aria-selected="true">Live</button><button type="button" role="tab" id="tab-scorecard" data-tab="scorecard" aria-controls="scorecard" aria-selected="false" tabindex="-1">Scorecard</button><button type="button" role="tab" id="tab-predict" data-tab="predict" aria-controls="predict" aria-selected="false" tabindex="-1">Predict</button><button type="button" role="tab" id="tab-ranks" data-tab="ranks" aria-controls="ranks" aria-selected="false" tabindex="-1">Ranks</button><button type="button" role="tab" id="tab-chat" data-tab="chat" aria-controls="chat" aria-selected="false" tabindex="-1">Chat</button><button type="button" role="tab" id="tab-ask" data-tab="ask" aria-controls="ask" aria-selected="false" tabindex="-1">Ask</button>
+    </div>
+    <section id="live" role="tabpanel" aria-labelledby="tab-live" class="panel">
       <div class="live-grid">
-        <aside class="side"><article class="card"><h2>At the crease</h2><div id="crease"></div></article><article class="card"><h2>Top batters</h2><div id="batters"></div></article><article class="card"><h2>Top bowlers</h2><div id="bowlers"></div></article></aside>
+        <aside class="side" aria-label="Player figures"><article class="card"><h2>At the crease</h2><div id="crease"></div></article><article class="card"><h2>Top batters</h2><div id="batters"></div></article><article class="card"><h2>Top bowlers</h2><div id="bowlers"></div></article></aside>
         <article class="card feed-card">
           <div class="card-head"><div><h2>Ball by ball</h2></div><div id="language" role="group" aria-label="Commentary language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button></div></div>
           <div class="over-strip"><span>This over</span><div id="over-balls" class="chips"></div></div>
           <div id="feed" tabindex="0" role="region" aria-label="Commentary"><p class="empty">Waiting for the first delivery…</p></div>
         </article>
-        <aside class="side">
+        <aside class="side" aria-label="Over graph and lineups">
         <article class="card graph-card">
           <div class="card-head"><div><h2>Runs per over</h2></div></div>
           <div id="graph" class="graph"><p class="empty">The graph appears as balls are bowled.</p></div>
@@ -69,14 +77,14 @@
         </aside>
       </div>
     </section>
-    <section id="scorecard" class="panel card" hidden><h2>Scorecard</h2>
+    <section id="scorecard" role="tabpanel" aria-labelledby="tab-scorecard" class="panel card" hidden><h2>Scorecard</h2>
       <label for="round-select">Match round</label> <select id="round-select"></select>
-      <div id="scorecard-content" role="status">Loading scorecard…</div>
+      <div id="scorecard-content">Loading scorecard…</div>
     </section>
-    <section id="predict" class="panel card" hidden><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets row"><button class="btn" data-bucket="0-5">0-5 runs</button><button class="btn" data-bucket="6-10">6-10 runs</button><button class="btn" data-bucket="11+">11+ runs</button></div><p><span id="pick-state"></span></p><p id="pick-status" role="status"></p><p class="hint">10 points if right, 3 if one range away.</p><div class="card-head"><h3>Your picks</h3><b id="pick-total"></b></div><ul id="history"></ul></section>
-    <section id="ranks" class="panel card" hidden><h2>This match</h2><div id="rank-list" role="status">Loading ranks…</div><h3>All matches</h3><div id="overall-list"></div></section>
-    <section id="chat" class="panel card" hidden><h2>Match chat</h2><ul id="messages" aria-live="polite"></ul><form id="chat-form" class="row"><input id="chat-text" aria-label="Message" placeholder="Say something about the match" maxlength="500" required><button class="btn">Send</button></form><p id="chat-status" role="status"></p></section>
-    <section id="ask" class="panel card" hidden><h2>Ask the match</h2><ul id="thread" aria-live="polite"><li class="bot">Ask me about this match. I answer only from saved balls.</li></ul><div class="row suggest"><button type="button">Who is the top scorer?</button><button type="button">What is the run rate?</button><button type="button">What happened in the last over?</button><button type="button">First innings score?</button></div><form id="ask-form" class="row"><input id="question" aria-label="Your question" placeholder="Type your question" maxlength="500" required><button class="btn">Ask</button></form></section>
+    <section id="predict" role="tabpanel" aria-labelledby="tab-predict" class="panel card" hidden><h2>Predict the next over</h2><p id="next-over">Loading match…</p><div class="buckets row"><button class="btn" data-bucket="0-5">0-5 runs</button><button class="btn" data-bucket="6-10">6-10 runs</button><button class="btn" data-bucket="11+">11+ runs</button></div><p><span id="pick-state"></span></p><p id="pick-status" role="status"></p><p class="hint">10 points if right, 3 if one range away.</p><div class="card-head"><h3>Your picks</h3><b id="pick-total"></b></div><ul id="history"></ul></section>
+    <section id="ranks" role="tabpanel" aria-labelledby="tab-ranks" class="panel card" hidden><h2>This match</h2><div id="rank-list">Loading ranks…</div><h3>All matches</h3><div id="overall-list"></div></section>
+    <section id="chat" role="tabpanel" aria-labelledby="tab-chat" class="panel card" hidden><h2>Match chat</h2><ul id="messages" aria-label="Messages" aria-live="off"></ul><form id="chat-form" class="row"><input id="chat-text" aria-label="Message" placeholder="Say something about the match" maxlength="500" required><button class="btn">Send</button></form><p id="chat-status" role="status"></p></section>
+    <section id="ask" role="tabpanel" aria-labelledby="tab-ask" class="panel card" hidden><h2>Ask the match</h2><ul id="thread" aria-label="Questions and answers" aria-live="polite"><li class="bot">Ask me about this match. I answer only from saved balls.</li></ul><div class="row suggest"><button type="button">Who is the top scorer?</button><button type="button">What is the run rate?</button><button type="button">What happened in the last over?</button><button type="button">First innings score?</button></div><form id="ask-form" class="row"><input id="question" aria-label="Your question" placeholder="Type your question" maxlength="500" required><button class="btn">Ask</button><button type="button" id="mic" class="btn ghost" aria-describedby="voice-note" hidden>Speak</button></form><p id="voice-status" role="status"></p><p id="voice-note" class="hint">Your browser may send voice audio to its speech service.</p></section>
     <section id="page" hidden></section>
     <footer>T20 World Series. A simulation, not real match data.</footer>
   </main>

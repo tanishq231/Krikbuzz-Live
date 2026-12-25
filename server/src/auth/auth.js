@@ -22,8 +22,13 @@ export function createAuth(db, { secret = randomBytes(32).toString('hex'), admin
     return user;
   }
   const clean = email => typeof email === 'string' ? email.trim().toLowerCase() : '';
+  // Another instance may create the same account first; the unique email keeps one.
+  const tryCreate = (email, password, name, role) => {
+    try { return create(email, password, name, role); }
+    catch (error) { if (byEmail(email)) return null; throw error; }
+  };
   if (admin?.email && admin?.password && !byEmail(clean(admin.email)))
-    create(clean(admin.email), admin.password, 'Admin', 'admin');
+    tryCreate(clean(admin.email), admin.password, 'Admin', 'admin');
   return {
     signup({ email, password, name }) {
       email = clean(email);
@@ -31,7 +36,8 @@ export function createAuth(db, { secret = randomBytes(32).toString('hex'), admin
           password.length > 200 || typeof name !== 'string' || !name.trim() || name.trim().length > 40 || locallyAbusive(name))
         return { status: 400, error: 'Enter a name, a valid email and a password of 8+ characters' };
       if (byEmail(email)) return { status: 409, error: 'That email is already registered' };
-      return { status: 201, ...session(create(email, password, name.trim(), 'fan')) };
+      const user = tryCreate(email, password, name.trim(), 'fan');
+      return user ? { status: 201, ...session(user) } : { status: 409, error: 'That email is already registered' };
     },
     login({ email, password }) {
       const user = byEmail(clean(email));

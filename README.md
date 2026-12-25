@@ -12,10 +12,16 @@ A real-time cricket match centre: live scores, ball-by-ball feed, over predictio
 - Match chat with a rate limit and abuse filtering.
 - Commentary, question answering and innings summaries, with optional Gemini support.
 - English and Hindi commentary. Hindi lines are built-in templates.
+- Push alerts for wickets, per match, after logging in.
+- Voice questions in "Ask the match", with the answer read back.
+- Optional second instance, linked by Redis.
+- Keyboard and screen-reader support, and layouts checked from 320px wide.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and where it would break.
 
 ## Stack
 
-Node.js, native `node:http`, `ws`, SQLite (`node:sqlite`) and plain HTML, CSS and JavaScript. No build step.
+Node.js, native `node:http`, `ws`, `web-push`, Redis (optional), SQLite (`node:sqlite`) and plain HTML, CSS and JavaScript. No build step.
 
 ## Run locally
 
@@ -54,6 +60,9 @@ Node may print a warning that SQLite is experimental.
 | `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model. |
 | `AI_COMMENTARY_DAILY` | `300` | Maximum commentary calls per day. |
 | `AI_COMMENTARY_BATCH` | `4` | Balls per commentary call. |
+| `REDIS_URL` | none | Links instances that share one database. Leave empty for a single instance. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated and saved | Push signing keys. |
+| `VAPID_SUBJECT` | `mailto:<ADMIN_EMAIL>` | Contact address sent to push services. |
 | `AI_DEBUG` | off | Set to `1` to log AI replies and failures. |
 
 ## API
@@ -76,6 +85,8 @@ Send JSON bodies (up to 4 KB). Authenticated routes need `Authorization: Bearer 
 | `POST /api/matches/:id/chat` | yes | `{text}`, 1 to 500 characters. `422` if blocked, `429` if too fast. |
 | `POST /api/matches/:id/ask` | no | `{question}` returns `{answer, supporting}`. |
 | `POST /api/matches/:id/simulate` | admin | Bowls one ball. |
+| `GET /api/push/key` | no | Public key for push subscriptions. |
+| `POST /api/matches/:id/push` | yes | `{subscription}` turns alerts on. `{enabled: false, endpoint}` turns them off. |
 | `GET /api/center` | no | Results, points table, rankings and squads. |
 
 ### WebSocket
@@ -104,6 +115,18 @@ node scripts/load.js    # 50 local WebSocket clients
 node scripts/smoke.js   # starts a fresh server on port 4199
 ```
 
+## Two instances
+
+```bash
+docker compose up --build   # http://localhost:4000 and http://localhost:4001
+```
+
+Without Docker, start Redis, then run `REDIS_URL=redis://localhost:6379 node scripts/redis-check.js`. It starts two instances, connects 50 clients across them, then kills the leader.
+
+## Push alerts and voice
+
+Both need HTTPS (or localhost). On iPhone, push works only after adding the site to the Home Screen. Voice input depends on the browser's speech recognition; the Speak button is hidden where there is none.
+
 ## Docker
 
 ```bash
@@ -115,7 +138,7 @@ docker run --rm -p 4000:4000 --env-file .env -v krikbuzz-data:/app/data krikbuzz
 
 ## Deployment
 
-Use one always-on instance with a persistent disk mounted at `/app/data`. Set the variables above on the host and serve over HTTPS. Do not run several instances, because each would start its own simulator.
+Use one always-on instance with a persistent disk mounted at `/app/data`. Set the variables above on the host and serve over HTTPS. Run several instances only if they share one database file and `REDIS_URL` is set; separate disks would give separate matches.
 
 ## Project layout
 
@@ -124,7 +147,8 @@ Use one always-on instance with a persistent disk mounted at `/app/data`. Set th
 | `server/src/index.js`, `app.js`, `api.js` | Startup and HTTP routes |
 | `server/src/auth/` | Accounts and tokens |
 | `server/src/simulator/`, `scoring/` | Ball generation, storage, cricket rules, scorecard |
-| `server/src/realtime/` | WebSocket hub |
+| `server/src/realtime/` | WebSocket hub and Redis link |
+| `server/src/push/` | Wicket alerts |
 | `server/src/predictions/` | Picks, scoring, leaderboard, chat storage |
 | `server/src/ai/` | Commentary, answers, moderation |
 | `web/` | Browser client and service worker |
@@ -132,7 +156,7 @@ Use one always-on instance with a persistent disk mounted at `/app/data`. Set th
 
 ## Known limitations
 
-- Single server only. Redis scaling is not built.
+- Two instances must run on one machine, because they share a SQLite file.
 - No login rate limit. Password hashing blocks the server, so heavy login traffic delays live balls.
 - AI commentary covers only part of the balls because of the daily cap, and its filter can pass incorrect lines.
 - "Ask the match" can answer some "who" questions about sixes, wickets or bowlers incorrectly.
@@ -140,4 +164,6 @@ Use one always-on instance with a persistent disk mounted at `/app/data`. Set th
 - Chat messages and innings summaries missed while disconnected are not replayed.
 - Leaderboards are not paginated.
 - Offline mode shows the last saved score, but not the full scorecard.
-- Push notifications, installable PWA and voice questions are not built.
+- Push delivery and voice input have not been tested on real devices.
+- Accessibility was checked with axe-core and keyboard tests, not with a real screen reader.
+- The scorecard does not work offline.
