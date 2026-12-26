@@ -167,3 +167,12 @@ Use one always-on instance with a persistent disk mounted at `/app/data`. Set th
 - Push delivery and voice input have not been tested on real devices.
 - Accessibility was checked with axe-core and keyboard tests, not with a real screen reader.
 - The scorecard does not work offline.
+
+## Scaling with Redis (G1)
+
+Two app instances share one database and pass live messages through Redis.
+Run `docker compose up --build`, then open ports 4000 and 4001.
+`scripts/redis-check.js` checks 50 clients across both instances and leader failover.
+The free live demo runs as a single instance.
+
+![Two instances in sync](docs/redis-scaling.png)
