@@ -126,3 +126,15 @@ test('moderation and abusive names', async () => {
   assert.equal(auth.signup({ email: 'a@b.com', password: 'password-1', name: 'fuck you' }).status, 400);
   store.close();
 });
+
+test('a "who" question is answered with a name or refused, never with a count', () => {
+  const store = new BallStore();
+  for (const runs of [6, 4, 1, 0, 0, 0]) store.append({ runs });
+  const ask = q => answerQuestion(store, 'demo', q).answer;
+  assert.match(ask('Who hit the most sixes?'), /has hit the most sixes this innings: 1\./);
+  assert.match(ask('Who bowled the last over?'), /bowled over 1\./);
+  assert.match(ask('What is the strike rate of the top scorer?'), /strike rate of/);
+  assert.equal(ask('Who hit the last six?'), "The match data can't answer that.");
+  assert.equal(ask('How many sixes have been hit?'), '1 sixes have been hit.');
+  store.close();
+});

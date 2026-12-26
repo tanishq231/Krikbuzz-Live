@@ -141,6 +141,7 @@ Messages have a `type`: `ball`, `commentary`, `chat`, `leaderboard` or `summary`
 npm test                # unit and HTTP/WebSocket tests
 node scripts/load.js    # 50 local WebSocket clients
 node scripts/smoke.js   # starts a fresh server on port 4199
+node scripts/contract-check.js <site address>   # checks the required API on a running site
 ```
 
 ## Two instances
@@ -196,7 +197,7 @@ The demo runs on Render's free tier with one instance. A scheduled ping of `/api
 - Chat messages and innings summaries missed while disconnected are not replayed.
 - Leaderboards are not paginated.
 - Offline mode shows the last saved score and scorecard; they do not update until you reconnect.
-- Push delivery and voice input have not been tested on real devices.
+- Push alerts and voice input have been tried in Chrome on Windows, not on phones.
 - Accessibility was checked with axe-core and keyboard tests, not with a real screen reader.
 
 ## Scaling with Redis (G1)

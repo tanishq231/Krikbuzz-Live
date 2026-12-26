@@ -91,6 +91,33 @@ export function answerQuestion(store, matchId, question) {
   const last = balls.at(-1);
   const live = number === state.innings && !state.finished;
 
+  // "Who" asks for a name, so never reply with a bare count.
+  const who = has(/\b(who|whos|whose|which)\b/);
+  const topScorer = has(/\b(top|highest|leading)\b.*\b(scorer|scorers)\b/);
+  const most = /\b(?:most|highest number of) (fours|sixes)\b/.exec(q)?.[1];
+  if (most && !has(/\bhow many\b/)) {
+    const best = Math.max(...innings.batting.map(b => b[most]));
+    if (!best) return reply(`No ${most} have been hit in this innings.`);
+    const names = innings.batting.filter(b => b[most] === best).map(b => b.name);
+    return reply(`${names.join(' and ')} ${names.length > 1 ? 'have' : 'has'} hit the most ${most} this innings: ${best}.`,
+      balls.filter(b => names.includes(b.batter) && b.runs === (most === 'fours' ? 4 : 6)));
+  }
+  if (has(/\bstrike rate\b/) && topScorer) {
+    const best = Math.max(...innings.batting.map(b => b.runs));
+    const leaders = innings.batting.filter(b => b.runs === best);
+    return reply(leaders.map(b => `${b.name} has a strike rate of ${b.strikeRate}.`).join(' '),
+      balls.filter(b => leaders.some(l => l.name === b.batter)));
+  }
+  if (who && has(/\bbowl\w*\b.*\b(last|latest) over\b/)) {
+    const complete = balls.filter(b => !b.extras && b.ball === 6);
+    if (!complete.length) return refuse();
+    const over = complete.at(-1).over;
+    const deliveries = balls.filter(b => b.over === over);
+    return reply(`${[...new Set(deliveries.map(b => b.bowler))].join(' and ')} bowled over ${over}.`, deliveries);
+  }
+  if (has(/\bstrike rate\b|\beconomy\b|\baverage\b/)) return refuse();
+  if (who && has(/\b(balls|boundaries|extras?)\b/)) return refuse();
+  if (who && has(/\b(four|fours|six|sixes)\b/)) return refuse();
   if (has(/\b(top|highest|leading|most|best)\b/) && has(/\b(scorer|scorers|scored|runs|batter|batsman)\b/)) {
     const best = Math.max(...innings.batting.map(b => b.runs));
     const leaders = innings.batting.filter(b => b.runs === best).map(b => b.name);
