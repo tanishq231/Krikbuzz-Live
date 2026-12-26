@@ -8,10 +8,11 @@ RUN npm ci --omit=dev
 COPY server ./server
 COPY web ./web
 COPY litestream.yml /etc/litestream.yml
+COPY start.sh check-db.js ./
 RUN mkdir -p /app/data
 ENV PORT=4000
 ENV BALL_DB_PATH=/app/data/krikbuzz.sqlite
 EXPOSE 4000
-# With a bucket set: restore the saved database, then run the app while copying every change out.
-# A failed restore stops the start, so an empty database never replaces the backup.
-CMD ["sh", "-c", "if [ -z \"$LITESTREAM_BUCKET\" ]; then exec node server/src/index.js; fi; litestream restore -if-db-not-exists -if-replica-exists \"$BALL_DB_PATH\" && exec litestream replicate -exec 'node server/src/index.js'"]
+# With a bucket set: restore, check the database, then run the app while copying changes out.
+# If the restore or the check fails, the app still runs on a fresh database and leaves the backup alone.
+CMD ["sh", "start.sh"]

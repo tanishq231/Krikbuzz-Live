@@ -3,7 +3,7 @@ dbs:
     replica:
       type: s3
       bucket: ${LITESTREAM_BUCKET}
-      path: krikbuzz
+      path: krikbuzz-v2
       endpoint: ${LITESTREAM_ENDPOINT}
       region: ${LITESTREAM_REGION}
       sync-interval: 10s
