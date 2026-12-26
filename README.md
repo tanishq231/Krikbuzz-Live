@@ -2,10 +2,12 @@
 
 A real-time cricket match centre: live scores, ball-by-ball feed, over predictions, leaderboard, fan chat and "Ask the match". All matches are simulated and are not real match data.
 
+**Live demo:** https://krikbuzz-live-dbiu.onrender.com (match id `demo`)
+
 ## Features
 
 - Sign up and log in, with `fan` and `admin` roles checked on the server.
-- Four simulated T20 matches that loop forever. The main one has id `demo`.
+- Four simulated T20 matches at a time, looping forever, with 12 teams drawn into new pairings and a stadium shown for each. The main one has id `demo`.
 - Live scoreboard, scorecard, runs-per-over graph, results, points table and rankings.
 - WebSocket updates, with replay of missed balls after a reconnect.
 - Predictions for the next over, with per-match and overall leaderboards.
@@ -58,8 +60,7 @@ Node may print a warning that SQLite is experimental.
 | `KEEP_MATCHES` | `20` | Past matches of balls kept per fixture. `0` keeps all. |
 | `AI_API_KEY` | none | Gemini API key. Without it, the built-in fallbacks are used. |
 | `AI_MODEL` | `gemini-3.5-flash-lite` | Gemini model. |
-| `AI_COMMENTARY_DAILY` | `300` | Maximum commentary calls per day. |
-| `AI_COMMENTARY_BATCH` | `4` | Balls per commentary call. |
+| `AI_COMMENTARY_REFRESH_MS` | `10800000` | How often Gemini writes a new set of commentary lines (3 hours). |
 | `REDIS_URL` | none | Links instances that share one database. Leave empty for a single instance. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated and saved | Push signing keys. |
 | `VAPID_SUBJECT` | `mailto:<ADMIN_EMAIL>` | Contact address sent to push services. |
@@ -103,7 +104,7 @@ Messages have a `type`: `ball`, `commentary`, `chat`, `leaderboard` or `summary`
 
 **Grounded answers.** Numbers in "Ask the match" are calculated from saved balls. Gemini is used only to map an unrecognised question to a supported one. Unsupported questions are refused.
 
-**Commentary.** Every ball gets a template line immediately. For the `demo` match, while someone is watching, Gemini lines can replace templates later. A filter rejects many unsupported claims.
+**Commentary.** Every ball gets a template line immediately. For the `demo` match, while someone is watching, Gemini writes a set of lines for each kind of ball. The server fills in the batter and bowler and reuses them, which protects the free daily quota. A filter rejects many unsupported claims.
 
 **Moderation.** A local word list runs first, then Gemini. If Gemini is unavailable, only the word list applies.
 
@@ -140,6 +141,10 @@ docker run --rm -p 4000:4000 --env-file .env -v krikbuzz-data:/app/data krikbuzz
 
 Use one always-on instance with a persistent disk mounted at `/app/data`. Set the variables above on the host and serve over HTTPS. Run several instances only if they share one database file and `REDIS_URL` is set; separate disks would give separate matches.
 
+### Live demo hosting
+
+The demo runs on Render's free tier with one instance. A scheduled ping of `/api/health` keeps it awake. Litestream copies the SQLite database to Backblaze B2 and restores it at startup (`LITESTREAM_*` variables). Recent writes can be lost on a sudden restart, and overlapping deploys can damage the backup. If the restore or check fails, the app starts with a fresh database.
+
 ## Project layout
 
 | Path | Contents |
@@ -158,15 +163,14 @@ Use one always-on instance with a persistent disk mounted at `/app/data`. Set th
 
 - Two instances must run on one machine, because they share a SQLite file.
 - No login rate limit. Password hashing blocks the server, so heavy login traffic delays live balls.
-- AI commentary covers only part of the balls because of the daily cap, and its filter can pass incorrect lines.
+- AI commentary reuses generated lines rather than calling the model for every ball, and its filter can pass incorrect lines. When the quota is used up, built-in lines are shown.
 - "Ask the match" can answer some "who" questions about sixes, wickets or bowlers incorrectly.
 - The offline word list misses many spellings and can block some real names.
 - Chat messages and innings summaries missed while disconnected are not replayed.
 - Leaderboards are not paginated.
-- Offline mode shows the last saved score, but not the full scorecard.
+- Offline mode shows the last saved score and scorecard; they do not update until you reconnect.
 - Push delivery and voice input have not been tested on real devices.
 - Accessibility was checked with axe-core and keyboard tests, not with a real screen reader.
-- The scorecard does not work offline.
 
 ## Scaling with Redis (G1)
 
