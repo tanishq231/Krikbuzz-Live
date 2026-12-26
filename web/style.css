@@ -101,3 +101,17 @@ body.browsing .home-only{display:none}
 @media(max-width:400px){.stats-table th,.stats-table td{padding:var(--s2) 3px;font-size:13px}.tabs button{padding:0 2px;font-size:12px}}
 #page article h2{font-size:16px;margin:var(--s3) 0 var(--s2)}
 @media(max-width:400px){.header-inner{gap:var(--s2)}.header-inner .btn{white-space:nowrap;padding:0 var(--s3)}.brand{font-size:17px}}
+
+#venue{margin:var(--s2) 0 0;font-size:13px;color:var(--muted)}.match .ground{margin-top:var(--s2)}#menu div{scrollbar-width:none}
+@media(max-width:560px){
+body{line-height:1.6}.header-inner{padding-block:var(--s3)}.shell{padding:var(--s4);gap:var(--s2)}
+#menu a{padding:var(--s4) var(--s3)}
+.scoreboard{padding:var(--s6) 20px}.sides{margin:var(--s4) 0}.side-row{padding-block:var(--s2)}
+.score-stats{padding-top:var(--s4);gap:var(--s3) var(--s6)}
+#matches{scrollbar-width:none;margin-block:var(--s2)}.match{padding:var(--s4)}
+.tabs{margin-block:var(--s3)}.tabs button{min-height:52px}
+.live-grid,.side{gap:var(--s4)}.card,.side .card{padding:20px}h2{margin-bottom:var(--s4)}
+.card-head{flex-wrap:wrap}
+.delivery{padding:var(--s4) 0;gap:var(--s3)}.stat,.rank-row,#messages li{padding:var(--s3) 0}
+.row{gap:var(--s3);margin-block:var(--s4)}.btn,input{min-height:48px}
+}

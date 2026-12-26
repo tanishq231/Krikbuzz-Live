@@ -1,3 +1,4 @@
+import { venueFor } from './venues.js';
 const $ = id => document.getElementById(id);
 const matchId = new URLSearchParams(location.search).get('match') || 'demo';
 let match = null, balls = [], lastSeq = 0, socket, retry = 0, timer;
@@ -70,6 +71,7 @@ function render() {
   text('rate', Number(match.runRate || 0).toFixed(2));
   text('innings', `${match.innings} / 2`);
   text('round', `Match ${match.matchNo ?? match.round}, T20`);
+  text('venue', venueFor(match.matchNo ?? match.round));
   text('opponent', teams[1 - batting]);
   const lastBall = balls.at(-1);
   const first = balls.filter(b => b.round === match.round && b.innings === 1).at(-1);

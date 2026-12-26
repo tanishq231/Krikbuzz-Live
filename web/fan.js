@@ -1,3 +1,4 @@
+import { venueFor } from './venues.js';
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
 const matchId = new URLSearchParams(location.search).get('match') || 'demo';
@@ -135,7 +136,7 @@ async function loadMatches() {
         line.append(el('b', ` ${score}`));
         return line;
       })];
-      card.replaceChildren(...lines);
+      card.replaceChildren(...lines, el('small', venueFor(m.matchNo), 'ground'));
     });
   } catch {}
 }

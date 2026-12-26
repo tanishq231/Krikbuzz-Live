@@ -15,6 +15,7 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/pages.js', ['pages.js', 'text/javascript; charset=utf-8']],
   ['/predict.js', ['predict.js', 'text/javascript; charset=utf-8']],
+  ['/venues.js', ['venues.js', 'text/javascript; charset=utf-8']],
   ['/fan.js', ['fan.js', 'text/javascript; charset=utf-8']],
   ['/client.js', ['client.js', 'text/javascript; charset=utf-8']],
   ['/extras.js', ['extras.js', 'text/javascript; charset=utf-8']],
