@@ -48,3 +48,38 @@ Subscriptions are stored per match. Endpoints are limited to known push services
 3. **Shared SQLite.** It cannot span machines and has one writer at a time, and its calls block the event loop. Fix: Postgres.
 4. **Logins.** Password hashing is synchronous and delays balls. Fix: async hashing, ideally in a separate service.
 5. **Push.** 100,000 sends per wicket belong in a queue with its own workers.
+
+## Diagram
+
+```mermaid
+flowchart LR
+  Sim[Ball simulator] --> DB[(SQLite)]
+  Sim --> Hub[WebSocket hub]
+  Hub --> Fans[Fan browsers]
+  Fans -->|REST| API[HTTP API]
+  API --> DB
+  API --> AI[Gemini]
+  Sim -. commentary and summaries .-> AI
+  Hub <-. two instances .-> Redis[(Redis)]
+  DB -. backup .-> B2[(Backblaze B2 via Litestream)]
+```
+
+## Data model
+
+| Table | Holds |
+|---|---|
+| `users` | Accounts, password hashes and roles |
+| `match_state` | Current score and position of each match |
+| `balls` | Every kept delivery, by match and `seq` |
+| `predictions` | One pick per user, match, round, innings and over |
+| `messages` | Chat messages |
+| `push_subscriptions` | Wicket alert subscriptions |
+| `leases` | Which instance is bowling |
+| `settings` | Saved server settings, such as push keys |
+
+## Trade-offs
+
+- **SQLite instead of PostgreSQL:** simple and fast on one machine, but two instances must share one file.
+- **Reused AI commentary lines:** saves quota, but lines are not written freshly for each ball.
+- **Code writes the answers:** the AI cannot change a number, but only supported questions can be answered.
+- **Free hosting with a copied backup:** no cost, but recent writes can be lost and overlapping deploys can damage the backup.

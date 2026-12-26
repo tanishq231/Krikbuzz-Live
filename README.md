@@ -21,6 +21,33 @@ A real-time cricket match centre: live scores, ball-by-ball feed, over predictio
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and where it would break.
 
+## Test login
+
+| Role | Email | Password |
+|---|---|---|
+| Fan | `judge@example.com` | `JudgeDemo2026` |
+
+The admin password is not published. Ask the author for it. The demo database can reset, so sign up if this login fails.
+
+## Feature status
+
+| Item | Status |
+|---|---|
+| M1 to M5, M7 | Built |
+| M6 AI commentary and Ask | Built; commentary reuses generated lines |
+| G1 Redis, two instances | Verified locally, not on the live demo |
+| G2 Innings summary | Built |
+| Bonus: offline scorecard | Tested on the live demo |
+| Bonus: push alerts, voice Ask | Built |
+
+## AI usage log
+
+| Tool | Used for |
+|---|---|
+| Claude (Anthropic) | Explaining the brief, planning, writing and fixing code (sign-in, fan features, UI, tournament, predictions, deployment), tests and documentation |
+| Codex (OpenAI) | Writing parts of the application code |
+| Gemini API | In the app itself: commentary, question matching, moderation, summaries |
+
 ## Stack
 
 Node.js, native `node:http`, `ws`, `web-push`, Redis (optional), SQLite (`node:sqlite`) and plain HTML, CSS and JavaScript. No build step.
