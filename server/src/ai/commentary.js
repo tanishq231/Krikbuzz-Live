@@ -29,47 +29,38 @@ export function supportedLine(line, ball) {
   return true;
 }
 
-const facts = ball => ({ batter: ball.batter, bowler: ball.bowler, runs: ball.runs, extras: ball.extras,
-  extraType: ball.extraType, isWicket: ball.isWicket });
+const outcomes = ['wicket', 'wide', 'no-ball', '0', '1', '2', '3', '4', '6'];
+const outcomeOf = ball => ball.isWicket ? 'wicket' : String(ball.extraType ?? ball.runs);
 
-// Several balls share one call, and a minute and day budget protects the free quota
-// that moderation and Ask also use. Balls over budget keep their template line.
+// One call writes a set of lines for every kind of delivery. Balls reuse them with their own
+// batter and bowler, so the quota is left for moderation and Ask.
 export function createCommentaryProvider({ key = process.env.AI_API_KEY, model = defaultModel(),
-  batch = Number(process.env.AI_COMMENTARY_BATCH || 4), perMinute = 8,
-  perDay = Number(process.env.AI_COMMENTARY_DAILY || 300), wait = 12000, wanted = () => true } = {}) {
+  refresh = Number(process.env.AI_COMMENTARY_REFRESH_MS || 3 * 3600000), retry = 600000, wanted = () => true } = {}) {
   if (!key) return async () => null;
-  let queue = [], timer, recent = [], day = '', used = 0;
+  let pool = {}, nextAt = 0, loading = null;
 
-  async function flush() {
-    clearTimeout(timer);
-    const items = queue;
-    queue = [];
-    const now = Date.now();
-    const today = new Date(now).toISOString().slice(0, 10);
-    if (today !== day) { day = today; used = 0; }
-    recent = recent.filter(time => now - time < 60000);
-    let lines = [];
-    if (items.length && recent.length < perMinute && used < perDay) {
-      recent.push(now);
-      used++;
-      try {
-        const { text } = await generate({ key, model, timeout: 8000,
-          system: 'Write one short cricket commentary line for each delivery, using only its facts. No numbers, statistics, shot types, fielders or other players. Reply with only a JSON array of strings in the same order.',
-          text: JSON.stringify(items.map(item => facts(item.ball))) });
-        const parsed = JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
-        if (Array.isArray(parsed) && parsed.length === items.length) lines = parsed;
-      } catch { /* The template lines stay. */ }
-    }
-    items.forEach((item, i) => item.done(supportedLine(lines[i], item.ball) ? lines[i].trim() : null));
+  async function load() {
+    nextAt = Date.now() + retry;
+    try {
+      const { text } = await generate({ key, model, timeout: 15000,
+        system: 'Write lively cricket commentary templates. Use {batter} and {bowler} for names. No numbers, statistics, shot types, fielders or other names. Start each line with {batter}, {bowler}, A, The, What, That or Good. Reply with only a JSON object whose keys are the given outcomes (digits mean runs scored) and whose values are arrays of 8 different one-sentence lines.',
+        text: JSON.stringify(outcomes) });
+      const parsed = JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
+      if (outcomes.some(name => Array.isArray(parsed[name]))) { pool = parsed; nextAt = Date.now() + refresh; }
+    } catch { /* The built-in lines stay until the next try. */ }
+    loading = null;
   }
 
-  return ball => {
-    if (!wanted()) return Promise.resolve(null);
-    return new Promise(done => {
-      queue.push({ ball, done });
-      if (queue.length >= batch) flush();
-      else if (queue.length === 1) { timer = setTimeout(flush, wait); timer.unref?.(); }
-    });
+  return async ball => {
+    if (!wanted()) return null;
+    if (Date.now() >= nextAt && !loading) loading = load();
+    if (loading && !Object.keys(pool).length) await loading;
+    const options = pool[outcomeOf(ball)];
+    if (!Array.isArray(options)) return null;
+    const lines = options.filter(line => typeof line === 'string')
+      .map(line => line.replaceAll('{batter}', ball.batter).replaceAll('{bowler}', ball.bowler).trim())
+      .filter(line => supportedLine(line, ball));
+    return lines.length ? lines[(ball.seq ?? 0) % lines.length] : null;
   };
 }
 
