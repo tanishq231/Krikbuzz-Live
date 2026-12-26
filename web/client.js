@@ -325,3 +325,9 @@ async function start() {
 }
 start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// Save a copy of the scorecard so it opens offline even if this tab was never visited.
+navigator.serviceWorker?.ready.then(() => setTimeout(() => {
+  const id = new URLSearchParams(location.search).get('match') || 'demo';
+  fetch(`/api/matches/${id}/scorecard`).catch(() => {});
+}, 2000));

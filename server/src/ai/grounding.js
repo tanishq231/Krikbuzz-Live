@@ -156,7 +156,7 @@ export function inningsSummary(store, matchId, ball) {
   return { type: 'summary', round: ball.round, innings: ball.innings, highlights: facts.slice(0, 3), facts };
 }
 
-const abuseWords = /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|cunt\w*|motherfuck\w*|gaa?nd|gaa?ndu\w*|madar ?chod\w*|bh?en ?chod\w*|behen ?chod\w*|chutiya\w*|bhosdi\w*|bhosad\w*|randi|harami\w*|kys|go die|kill your ?self|worthless idiot)\b/i;
+const abuseWords = /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|bastard\w*|cunt\w*|motherfuck\w*|gaa?nd|gaa?ndu\w*|madar ?chod\w*|bh?en ?chod\w*|behen ?chod\w*|chutiya\w*|bhosdi\w*|bhosad\w*|randi|harami\w*|kys|go die|kill your ?self|worthless idiot|idiots?|stupid|moron\w*|dumbass|loser)\b/i;
 const abuseHindi = /(मादरचोद|बहनचोद|भेनचोद|चूतिय|भोसड|भोसडी|गांडू|रंडी|हरामी|हरामज़ाद|हरामजाद|कुत्ते|कुत्ता है|कमीन)/;
 
 export function locallyAbusive(text) {
